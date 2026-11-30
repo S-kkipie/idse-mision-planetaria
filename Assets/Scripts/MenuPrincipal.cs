@@ -51,6 +51,7 @@ public class MenuPrincipal : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
+        AudioJuego.Musica("musica_menu");
         fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         CrearCanvas();
         CrearFondoEstrellado();
@@ -240,9 +241,7 @@ public class MenuPrincipal : MonoBehaviour
     void Jugar()
     {
         // Rubrica: puntaje 100% y combustible 10 al iniciar el Nivel 1.
-        PlayerPrefs.SetFloat("puntaje", 100f);
-        PlayerPrefs.SetFloat("combustibleAcumulado", 0f);
-        PlayerPrefs.Save();
+        EstadoMision.NuevaMision();
         if (Application.CanStreamedLevelBeLoaded(escenaNivel1)) SceneManager.LoadScene(escenaNivel1);
         else Debug.LogWarning($"Agrega la escena '{escenaNivel1}' en File > Build Profiles > Scene List.");
     }

@@ -3,7 +3,12 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - ColisionSegura
+  - Aterrizaje
+  - Combustible
+  - Muestra
+  - Obstaculo
   layers:
   - Default
   - TransparentFX

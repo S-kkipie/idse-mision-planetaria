@@ -1,17 +1,22 @@
 using UnityEngine;
 
-// Skybox y luz propios de cada planeta. Poner en un objeto vacio de la escena.
+// Ambiente propio de cada planeta: skybox, luz del Sol, luz ambiental y gravedad real.
 public class PlanetaAmbiente : MonoBehaviour
 {
-    public Material skyboxPlaneta;          // ej. Skybox_Mercurio (Sol gigante, cielo negro)
-    public Light luzSol;                    // Directional Light (Lab 02)
-    public Color colorSol = Color.white;    // Mercurio: blanco intenso
-    public float intensidadSol = 2f;
+    public Material skyboxPlaneta;
+    public Light luzSol;
+    public Color colorSol = Color.white;
+    public float intensidadSol = 1.6f;
+    public Color luzAmbiente = new Color(0.25f, 0.25f, 0.28f);
+    [Tooltip("Gravedad del planeta en m/s2 (Mercurio 3.7, Venus 8.87, Marte 3.71, Tierra 9.81...)")]
+    public float gravedad = 3.7f;
 
     void Awake()
     {
         if (skyboxPlaneta) RenderSettings.skybox = skyboxPlaneta;
         if (luzSol) { luzSol.color = colorSol; luzSol.intensity = intensidadSol; }
-        DynamicGI.UpdateEnvironment();
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = luzAmbiente;
+        Physics.gravity = new Vector3(0f, -gravedad, 0f);
     }
 }

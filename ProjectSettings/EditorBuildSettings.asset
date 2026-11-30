@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menu.unity
     guid: 2dce4c681538e2b4ea2be71bfecde1a1
+  - enabled: 1
+    path: Assets/Scenes/Nivel1_Mercurio.unity
+    guid: f17a2a4c5d48e7e44a7e53fe89aaf590
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

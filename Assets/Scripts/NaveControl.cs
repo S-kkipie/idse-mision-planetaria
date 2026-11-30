@@ -1,58 +1,66 @@
 using UnityEngine;
 
-// ODYSSEY-01: propulsion con Space y giro con A/D (Labs 04-08), mas combustible.
-[RequireComponent(typeof(Rigidbody), typeof(AudioSource))]
+// ODYSSEY-01. Controles de los labs: Space = propulsion, A/D = giro (tambien flechas).
+// Movimiento 2.5D: la nave vive en el plano Z = 0.
+[RequireComponent(typeof(Rigidbody))]
 public class NaveControl : MonoBehaviour
 {
-    public float fuerzaPropulsion = 1000f;
-    public float velocidadRotacion = 100f;
-    public float combustibleMax = 100f;
-    public float consumoPorSegundo = 10f;
+    public float empuje = 14f;            // aceleracion del propulsor (m/s2)
+    public float velocidadRotacion = 140f;
 
-    public float Combustible { get; private set; }
+    public bool Encendida { get; private set; }
+    public bool Controlable { get; set; } = true;
+    public bool ForzarPropulsion { get; set; } // solo para capturas automaticas
 
     Rigidbody rb;
     AudioSource motor;
+    ParticleSystem fuego;
+    NaveColisiones estado;
+    bool propulsar;
+    float giro;
 
-    void Start()
+    void Awake()
     {
         rb = GetComponent<Rigidbody>();
-        motor = GetComponent<AudioSource>();
-        Combustible = combustibleMax;
+        rb.constraints = RigidbodyConstraints.FreezePositionZ | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationY;
+        estado = GetComponent<NaveColisiones>();
+        fuego = GetComponentInChildren<ParticleSystem>();
+
+        motor = gameObject.AddComponent<AudioSource>();
+        motor.clip = AudioJuego.Clip("sfx_propulsor");
+        motor.loop = true;
+        motor.volume = 0.6f;
     }
 
     void Update()
     {
-        Propulsion();
-        Rotacion();
-    }
-
-    void Propulsion()
-    {
-        if (Input.GetKey(KeyCode.Space) && Combustible > 0f)
+        bool hayCombustible = !estado || estado.Combustible > 0f;
+        propulsar = Controlable && hayCombustible && (ForzarPropulsion ||
+                    Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow));
+        giro = 0f;
+        if (Controlable)
         {
-            rb.AddRelativeForce(Vector3.up * fuerzaPropulsion * Time.deltaTime);
-            Combustible = Mathf.Max(0f, Combustible - consumoPorSegundo * Time.deltaTime);
-            if (!motor.isPlaying) motor.Play();
+            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) giro += 1f;
+            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) giro -= 1f;
         }
-        else if (motor.isPlaying)
+
+        Encendida = propulsar;
+        if (propulsar && !motor.isPlaying) motor.Play();
+        if (!propulsar && motor.isPlaying) motor.Stop();
+        if (fuego)
         {
-            motor.Stop();
+            if (propulsar && !fuego.isEmitting) fuego.Play();
+            if (!propulsar && fuego.isEmitting) fuego.Stop();
         }
     }
 
-    void Rotacion()
+    void FixedUpdate()
     {
-        rb.freezeRotation = true; // control manual mientras giramos
-        if (Input.GetKey(KeyCode.A))
-            transform.Rotate(Vector3.forward * velocidadRotacion * Time.deltaTime);
-        else if (Input.GetKey(KeyCode.D))
-            transform.Rotate(Vector3.back * velocidadRotacion * Time.deltaTime);
-        rb.freezeRotation = false;
-    }
-
-    public void Recargar(float cantidad)
-    {
-        Combustible = Mathf.Min(combustibleMax, Combustible + cantidad);
+        if (propulsar) rb.AddRelativeForce(Vector3.up * empuje, ForceMode.Acceleration);
+        if (giro != 0f)
+        {
+            rb.angularVelocity = Vector3.zero; // giro preciso, como en el Lab 06
+            rb.MoveRotation(rb.rotation * Quaternion.Euler(0, 0, giro * velocidadRotacion * Time.fixedDeltaTime));
+        }
     }
 }

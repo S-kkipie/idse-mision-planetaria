@@ -12,6 +12,12 @@ public class Capturador : MonoBehaviour
     void Awake()
     {
         var args = System.Environment.GetCommandLineArgs();
+        if (System.Array.IndexOf(args, "-capturasNivel") >= 0)
+        {
+            enabled = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Nivel1_Mercurio");
+            return;
+        }
         int i = System.Array.IndexOf(args, "-capturas");
         if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
         carpeta = args[i + 1];
