@@ -14,7 +14,7 @@ public class NubeAcida : MonoBehaviour
         if (Time.time - ultimoAviso > 8f)
         {
             ultimoAviso = Time.time;
-            nave.Decir("ASTRA: ¡Nube de ácido sulfúrico! Está corroyendo el tanque. Sal rápido de las nubes amarillas.");
+            nave.Decir("ASTRA: ¡Nube de ácido sulfúrico! Está corroyendo el tanque. Sal rápido de la nube.");
         }
     }
 }

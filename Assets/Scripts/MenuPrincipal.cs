@@ -25,28 +25,21 @@ public class MenuPrincipal : MonoBehaviour
     public string docente = "Docente del curso";
     public string anio = "2026";
 
-    // Paleta (las mismas claves PlayerPrefs que usa Accesibilidad.cs)
-    static readonly string[] modosColor = { "Normal", "Protanopia / Deuteranopia", "Tritanopia", "Alto contraste" };
-    static readonly Color[] acentos = {
-        new Color(1f, 0.55f, 0.15f),   // naranja ODYSSEY
-        new Color(0.2f, 0.55f, 1f),    // azul (seguro para rojo-verde)
-        new Color(1f, 0.35f, 0.6f),    // rosado (seguro para azul-amarillo)
-        Color.yellow,                  // alto contraste
-    };
+    static string[] modosColor => Accesibilidad.Modos;
 
     Font fuente;
     Transform canvas;
-    GameObject panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles;
+    GameObject panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles, panelBitacora;
     GameObject panelActual;
     RectTransform rodilloCreditos;
     readonly System.Collections.Generic.List<Text> textos = new();
     readonly System.Collections.Generic.List<Image> acentuables = new();
 
-    int Paleta { get => PlayerPrefs.GetInt("paleta", 0); set => PlayerPrefs.SetInt("paleta", value); }
+    int Paleta { get => Accesibilidad.Modo; set => Accesibilidad.Modo = value; }
     bool TextoGrande { get => PlayerPrefs.GetInt("textoGrande", 0) == 1; set => PlayerPrefs.SetInt("textoGrande", value ? 1 : 0); }
-    bool Narracion { get => PlayerPrefs.GetInt("narracion", 1) == 1; set => PlayerPrefs.SetInt("narracion", value ? 1 : 0); }
+    bool Narracion { get => Accesibilidad.Narracion; set => Accesibilidad.Narracion = value; }
     bool Lento { get => PlayerPrefs.GetInt("lento", 0) == 1; set => PlayerPrefs.SetInt("lento", value ? 1 : 0); }
-    Color Acento => acentos[Paleta];
+    Color Acento => Accesibilidad.De(Accesibilidad.Acento);
 
     void Start()
     {
@@ -60,6 +53,7 @@ public class MenuPrincipal : MonoBehaviour
         panelOpciones = CrearPanelOpciones();
         panelCreditos = CrearPanelCreditos();
         panelNiveles = CrearPanelNiveles();
+        panelBitacora = CrearPanelBitacora();
         Mostrar(panelPrincipal);
         AplicarAccesibilidad();
     }
@@ -85,16 +79,17 @@ public class MenuPrincipal : MonoBehaviour
         Texto(p, "Exploradores del Sistema Solar", 34, new Vector2(0, 225));
         Texto(p, "Nave de exploración ODYSSEY-01  ·  Año 2150", 22, new Vector2(0, 175)).color = new Color(1, 1, 1, 0.6f);
 
-        float y = 100;
+        float y = 110;
         Boton(p, "NUEVA MISIÓN", y, Jugar);
-        if (EstadoMision.Progreso > 1) Boton(p, "CONTINUAR MISIÓN", y -= 85, Continuar);
-        Boton(p, "ELEGIR PLANETA", y -= 85, () => Mostrar(panelNiveles));
-        Boton(p, "HISTORIA", y -= 85, () => Mostrar(panelHistoria));
-        Boton(p, "OPCIONES / ACCESIBILIDAD", y -= 85, () => Mostrar(panelOpciones));
-        Boton(p, "CRÉDITOS", y -= 85, () => Mostrar(panelCreditos));
-        Boton(p, "SALIR", y -= 85, Salir);
+        if (EstadoMision.Progreso > 1) Boton(p, "CONTINUAR MISIÓN", y -= 76, Continuar);
+        Boton(p, "ELEGIR PLANETA", y -= 76, () => Mostrar(panelNiveles));
+        Boton(p, "BITÁCORA CIENTÍFICA", y -= 76, () => Mostrar(panelBitacora));
+        Boton(p, "HISTORIA", y -= 76, () => Mostrar(panelHistoria));
+        Boton(p, "OPCIONES / ACCESIBILIDAD", y -= 76, () => Mostrar(panelOpciones));
+        Boton(p, "CRÉDITOS", y -= 76, () => Mostrar(panelCreditos));
+        Boton(p, "SALIR", y -= 76, Salir);
 
-        Texto(p, "Flechas + Enter para navegar  ·  Esc para volver", 20, new Vector2(0, -385)).color = new Color(1, 1, 1, 0.5f);
+        Texto(p, "Flechas + Enter para navegar  ·  Esc para volver", 20, new Vector2(0, -470)).color = new Color(1, 1, 1, 0.5f);
         return p;
     }
 
@@ -123,6 +118,30 @@ public class MenuPrincipal : MonoBehaviour
             y -= 78;
         }
         Boton(p, "PRÁCTICA: ESTACIÓN DE RECARGA", y, () => CargarNivel(EstadoMision.EscenaRecarga));
+        Boton(p, "VOLVER", -440, () => Mostrar(panelPrincipal));
+        return p;
+    }
+
+    // Bitacora cientifica: lo aprendido en cada planeta visitado y las insignias ganadas al responder a ASTRA.
+    GameObject CrearPanelBitacora()
+    {
+        var p = Panel("Bitacora");
+        Texto(p, "BITÁCORA CIENTÍFICA", 56, new Vector2(0, 450), FontStyle.Bold, true);
+        Texto(p, $"Insignias de explorador: {Bitacora.Insignias}/{Bitacora.Fichas.Length}   ·   Se ganan respondiendo la pregunta de ASTRA al completar cada planeta.",
+              22, new Vector2(0, 390)).color = new Color(1, 1, 1, 0.7f);
+        float y = 320;
+        for (int i = 0; i < Bitacora.Fichas.Length; i++)
+        {
+            var f = Bitacora.Fichas[i];
+            bool visitado = EstadoMision.Progreso > i + 1;
+            string marca = Bitacora.Insignia(i + 1) ? "★ " : visitado ? "✔ " : "";
+            var nombre = Texto(p, $"{marca}{i + 1} · {f.planeta.ToUpper()}", 26, new Vector2(-560, y), FontStyle.Bold, true, new Vector2(360, 76));
+            nombre.alignment = TextAnchor.MiddleLeft;
+            var dato = Texto(p, visitado ? f.resumen : "Sin explorar todavía. Completa el planeta para registrar sus datos.", 21, new Vector2(170, y), FontStyle.Normal, false, new Vector2(1100, 76));
+            dato.alignment = TextAnchor.MiddleLeft;
+            if (!visitado) dato.color = new Color(1, 1, 1, 0.45f);
+            y -= 82;
+        }
         Boton(p, "VOLVER", -440, () => Mostrar(panelPrincipal));
         return p;
     }
@@ -160,6 +179,17 @@ public class MenuPrincipal : MonoBehaviour
         Texto(p, "Los cambios se guardan y se aplican en todos los niveles.", 24, new Vector2(0, 340)).color = new Color(1, 1, 1, 0.7f);
 
         var muestra = Texto(p, "", 24, new Vector2(0, -170), FontStyle.Normal, false, new Vector2(1300, 120));
+        // Leyenda: asi se vera cada cosa en los niveles con la paleta elegida.
+        string[] cosas = { "◆ MUESTRA", "▮ COMBUSTIBLE", "■ PELIGRO", "◯ LLEGADA" };
+        var leyenda = new Image[cosas.Length];
+        for (int i = 0; i < cosas.Length; i++)
+        {
+            float x = -480 + i * 320;
+            leyenda[i] = NuevaImagen(p.transform, "Muestra de color", Color.white);
+            leyenda[i].rectTransform.sizeDelta = new Vector2(280, 44);
+            leyenda[i].rectTransform.anchoredPosition = new Vector2(x, -265);
+            var et = Texto(p, cosas[i], 22, new Vector2(x, -310), FontStyle.Bold, false, new Vector2(300, 34));
+        }
         Button bColor = null, bTexto = null, bVoz = null, bLento = null;
         bColor = Boton(p, "", 200, () => { Paleta = (Paleta + 1) % modosColor.Length; Refrescar(); });
         bTexto = Boton(p, "", 115, () => { TextoGrande = !TextoGrande; Refrescar(); });
@@ -175,13 +205,9 @@ public class MenuPrincipal : MonoBehaviour
             Etiqueta(bTexto, $"Texto grande: {(TextoGrande ? "Sí" : "No")}");
             Etiqueta(bVoz, $"Narración de ASTRA: {(Narracion ? "Sí" : "No")}");
             Etiqueta(bLento, $"Modo lento (50%): {(Lento ? "Sí" : "No")}");
-            muestra.text = Paleta switch
-            {
-                1 => "Rojos y verdes se cambian por azules y naranjas.",
-                2 => "Azules y amarillos se cambian por rosados y celestes.",
-                3 => "Colores fuertes y bordes marcados.",
-                _ => "Colores originales del juego.",
-            } + "\nMuestras, combustible y peligros también se distinguen por su forma.";
+            muestra.text = Accesibilidad.Descripcion[Paleta] + "\nMuestras, combustible y peligros también se distinguen por su forma, su texto y su sonido.";
+            for (int i = 0; i < leyenda.Length; i++) leyenda[i].color = Accesibilidad.De(i);
+            if (Narracion) Narrador.Decir("Paleta " + modosColor[Paleta]);
             AplicarAccesibilidad();
         }
         Refrescar();
@@ -232,8 +258,9 @@ public class MenuPrincipal : MonoBehaviour
         Linea("ASTRA: inteligencia artificial de la nave", 28);
         Linea("", 30);
         Linea("RESPONSABILIDAD SOCIAL", 30, true, FontStyle.Bold);
-        Linea("Inclusión: paletas para daltonismo, texto grande, narración y modo lento", 26);
-        Linea("Educación: datos reales de los ocho planetas al recoger muestras", 26);
+        Linea("Inclusión: paletas para protanopia, deuteranopia y tritanopia, alto contraste,", 26);
+        Linea("texto grande, narración por voz de ASTRA y modo lento", 26);
+        Linea("Educación: datos reales de los ocho planetas, preguntas de ASTRA y bitácora científica", 26);
         Linea("", 30);
         Linea("RECURSOS", 30, true, FontStyle.Bold);
         Linea("Motor: Unity 6", 26);
@@ -258,6 +285,7 @@ public class MenuPrincipal : MonoBehaviour
             "Opciones" => panelOpciones,
             "Creditos" => panelCreditos,
             "Niveles" => panelNiveles,
+            "Bitacora" => panelBitacora,
             _ => panelPrincipal,
         };
         Mostrar(panel);
@@ -265,7 +293,7 @@ public class MenuPrincipal : MonoBehaviour
 
     void Mostrar(GameObject panel)
     {
-        foreach (var g in new[] { panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles })
+        foreach (var g in new[] { panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles, panelBitacora })
             if (g) g.SetActive(g == panel);
         panelActual = panel;
         if (panel == panelCreditos && rodilloCreditos) rodilloCreditos.anchoredPosition = new Vector2(0, -500f);

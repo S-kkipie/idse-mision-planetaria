@@ -39,7 +39,7 @@ public class EstacionRecarga : MonoBehaviour
             Astra("ASTRA: Modo práctica de la Estación de recarga.");
         else
             Astra(En3D ? $"ASTRA: Estación de recarga ORBITAL. Tienes {duracion:0} segundos: sigue la espiral de latas alrededor de la estación. ¡Aquí el turbo es gratis!"
-                       : "ASTRA: Estación de recarga ORBITAL. Space para subir, S para bajar. ¡Recoge las latas amarillas y evita los meteoritos!");
+                       : "ASTRA: Estación de recarga ORBITAL. Space para subir, S para bajar. ¡Recoge las latas de combustible y evita los meteoritos!");
     }
 
     public void Sumar(float c)
@@ -91,7 +91,12 @@ public class EstacionRecarga : MonoBehaviour
         else SceneManager.LoadScene("Menu");
     }
 
-    void Astra(string s) { if (txtAstra) txtAstra.text = s; }
+    string ultimoDicho;
+    void Astra(string s)
+    {
+        if (txtAstra) txtAstra.text = s;
+        if (s != ultimoDicho) { ultimoDicho = s; Narrador.Decir(s); }
+    }
 
     void Construir()
     {

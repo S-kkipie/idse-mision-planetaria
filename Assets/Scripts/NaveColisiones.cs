@@ -74,10 +74,10 @@ public class NaveColisiones : MonoBehaviour
             puntajeAlIniciar = EstadoMision.Puntaje;
             CombustibleInicial = Combustible = EstadoMision.CombustibleBase + EstadoMision.CombustibleAcumulado;
             Decir(Modo3D
-                ? $"ASTRA: Bienvenido a {nombrePlaneta}. W/S suben y bajan la nariz, A/D giran, Space es turbo. Sigue el indicador: {muestrasNecesarias} muestras y luego el anillo verde."
+                ? $"ASTRA: Bienvenido a {nombrePlaneta}. W/S suben y bajan la nariz, A/D giran, Space es turbo. Sigue el indicador: {muestrasNecesarias} muestras y luego el anillo de llegada."
                 : ModoFlappy
-                ? $"ASTRA: Bienvenido a {nombrePlaneta}. Pulsa Space para subir y S para bajar. Recoge {muestrasNecesarias} muestras y cruza el anillo verde."
-                : $"ASTRA: Bienvenido a {nombrePlaneta}. Recoge {muestrasNecesarias} muestras y aterriza en la plataforma verde.");
+                ? $"ASTRA: Bienvenido a {nombrePlaneta}. Pulsa Space para subir y S para bajar. Recoge {muestrasNecesarias} muestras y cruza el anillo de llegada."
+                : $"ASTRA: Bienvenido a {nombrePlaneta}. Recoge {muestrasNecesarias} muestras y aterriza en la plataforma de llegada.");
             if (!string.IsNullOrEmpty(mecanica)) Invoke(nameof(AvisoMecanica), 8f);
         }
     }
@@ -220,10 +220,10 @@ public class NaveColisiones : MonoBehaviour
     void AvisoAterrizar()
     {
         if (!Terminado) Decir(Modo3D
-            ? "ASTRA: ¡Tenemos todas las muestras! El indicador ahora marca el anillo verde de regreso."
+            ? "ASTRA: ¡Tenemos todas las muestras! El indicador ahora marca el anillo de regreso."
             : ModoFlappy
-            ? "ASTRA: ¡Tenemos todas las muestras! Cruza el anillo verde al final del recorrido."
-            : "ASTRA: ¡Tenemos todas las muestras! Aterriza en la plataforma verde.");
+            ? "ASTRA: ¡Tenemos todas las muestras! Cruza el anillo de llegada al final del recorrido."
+            : "ASTRA: ¡Tenemos todas las muestras! Aterriza en la plataforma de llegada.");
     }
 
     void OnCollisionEnter(Collision c)

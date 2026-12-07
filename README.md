@@ -18,7 +18,7 @@ Todo el juego es de **vuelo libre en 3D** con cámara en tercera persona.
 | Shift | Frenar |
 | Clic derecho + ratón, o Q / E | Orbitar la cámara alrededor de la nave (vuelve sola al soltar) |
 | Esc | Pausa (en la base: volver al menú) |
-| F1 / F2 / F3 | Paleta de daltonismo / Texto grande / Modo lento |
+| F1 / F2 / F3 | Paleta de color (daltonismo) / Texto grande / Modo lento |
 
 ### Base orbital ODYSSEY (mundo central)
 
@@ -89,8 +89,13 @@ Cuando la nave **se queda sin combustible** en cualquier nivel, no pierde: salta
 
 ## Responsabilidad social
 
-- **Inclusión:** paletas para daltonismo (protanopia/deuteranopia, tritanopia, alto contraste), texto grande, narración de ASTRA y modo lento. Se configuran en el menú y se aplican en todos los niveles.
-- **Educativo:** cada muestra recogida desbloquea un dato del planeta que explica ASTRA, y la mecánica de cada nivel representa un fenómeno real.
+- **Inclusión (daltonismo):** cinco paletas de color — Normal, **Protanopia**, **Deuteranopia**, **Tritanopia** y **Alto contraste** — basadas en la paleta Okabe-Ito. Se cambian en el menú o con **F1** dentro del nivel y recolorean muestras, combustible, peligros, llegada, portales e interfaz. El color nunca es la única pista: cada cosa tiene además su forma, su texto y su sonido, y el HUD muestra una leyenda con la paleta activa. Los mensajes de ASTRA no nombran colores.
+- **Inclusión (lectura y ritmo):** texto grande (F2), modo lento al 50 % (F3) y **narración por voz**: ASTRA lee sus mensajes con el sintetizador de voz de Windows (usa una voz en español si está instalada).
+- **Educativo:** cada muestra recogida desbloquea un dato real del planeta y la mecánica de cada nivel representa un fenómeno real. Al completar un planeta, **ASTRA hace una pregunta** sobre lo aprendido; al acertar se gana una insignia de explorador. La **Bitácora científica** del menú reúne los datos de los planetas visitados y las insignias.
+
+| Paleta para protanopia | Pregunta de ASTRA | Bitácora científica |
+|---|---|---|
+| ![](docs/capturas/03b_opciones_protanopia.png) | ![](docs/capturas/12_pregunta_astra.png) | ![](docs/capturas/04b_bitacora.png) |
 
 ## Estructura
 
@@ -99,7 +104,9 @@ Las escenas no se editan a mano: se generan por código desde el editor.
 ```
 Assets/
   Scripts/
-    MenuPrincipal.cs      menú, historia, elegir planeta, accesibilidad y créditos
+    MenuPrincipal.cs      menú, historia, elegir planeta, bitácora, accesibilidad y créditos
+    Accesibilidad.cs      paletas de daltonismo y narración por voz de ASTRA
+    Bitacora.cs           datos y preguntas de cada planeta, insignias
     EstadoMision.cs       puntaje, combustible y progreso; estado de ida y vuelta a la recarga
     BaseOrbital.cs, PortalPlaneta.cs, NaveLibre.cs   mundo central y sus portales
     NaveControl.cs        vuelo de la nave

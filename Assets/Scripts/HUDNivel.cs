@@ -14,15 +14,7 @@ public class HUDNivel : MonoBehaviour
     public string musica = "musica_mercurio";
     public float tonoMusica = 1f;
 
-    static readonly string[] modos = { "Normal", "Protanopia / Deuteranopia", "Tritanopia", "Alto contraste" };
-    // Por modo: muestra, combustible, obstaculo, aterrizaje, acento de la UI
-    static readonly Color[,] paletas =
-    {
-        { new Color(0.2f,0.85f,0.4f), new Color(1f,0.8f,0.1f),  new Color(0.55f,0.42f,0.35f), new Color(0.2f,0.85f,0.3f), new Color(1f,0.55f,0.15f) },
-        { new Color(0.15f,0.5f,1f),   new Color(1f,0.85f,0.2f), new Color(0.75f,0.4f,0.05f),  new Color(0.15f,0.5f,1f),   new Color(0.2f,0.55f,1f) },
-        { new Color(0f,0.8f,0.8f),    new Color(1f,0.35f,0.65f),new Color(0.6f,0.15f,0.15f),  new Color(0f,0.8f,0.8f),    new Color(1f,0.35f,0.6f) },
-        { Color.white,                Color.yellow,             Color.magenta,                 Color.cyan,                 Color.yellow },
-    };
+    static string[] modos => Accesibilidad.Modos;
 
     Font fuente;
     RectTransform barraCombustible;
@@ -35,14 +27,18 @@ public class HUDNivel : MonoBehaviour
     readonly System.Collections.Generic.List<(Text t, int tam)> textos = new();
     readonly System.Collections.Generic.List<Graphic> acentos = new();
     int modo;
+    float tiempoNarrado = -1f;
+    Image[] leyendaIconos;
+    GameObject quiz;
+    Text txtPregunta;
     bool textoGrande, lento, pausado;
 
-    Color Acento => paletas[modo, 4];
+    Color Acento => Accesibilidad.De(modo, Accesibilidad.Acento);
 
     void Start()
     {
         fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        modo = EstadoMision.Paleta % modos.Length;
+        modo = Accesibilidad.Modo;
         textoGrande = EstadoMision.TextoGrande;
         lento = EstadoMision.Lento;
         Construir();
@@ -53,7 +49,7 @@ public class HUDNivel : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F1)) { modo = (modo + 1) % modos.Length; PlayerPrefs.SetInt("paleta", modo); AplicarAccesibilidad(); nave.Decir($"ASTRA: Paleta de color: {modos[modo]}."); }
+        if (Input.GetKeyDown(KeyCode.F1)) { modo = (modo + 1) % modos.Length; Accesibilidad.Modo = modo; AplicarAccesibilidad(); nave.Decir($"ASTRA: Paleta de color: {modos[modo]}."); }
         if (Input.GetKeyDown(KeyCode.F2)) { textoGrande = !textoGrande; PlayerPrefs.SetInt("textoGrande", textoGrande ? 1 : 0); AplicarAccesibilidad(); }
         if (Input.GetKeyDown(KeyCode.F3)) { lento = !lento; PlayerPrefs.SetInt("lento", lento ? 1 : 0); AplicarAccesibilidad(); nave.Decir($"ASTRA: Modo lento {(lento ? "activado" : "desactivado")}."); }
         if (Input.GetKeyDown(KeyCode.Escape) && !nave.Terminado) Pausar(!pausado);
@@ -72,6 +68,7 @@ public class HUDNivel : MonoBehaviour
         if (nave.Modo3D) ActualizarIndicador();
 
         txtAstra.text = nave.MensajeAstra;
+        if (nave.TiempoMensaje != tiempoNarrado) { tiempoNarrado = nave.TiempoMensaje; Narrador.Decir(nave.MensajeAstra); }
         float alfa = Mathf.Clamp01(1f - (Time.time - nave.TiempoMensaje - 7f));
         if (nave.Terminado) alfa = 0f;
         fondoAstra.color = new Color(0, 0, 0, 0.6f * alfa);
@@ -165,8 +162,70 @@ public class HUDNivel : MonoBehaviour
             ? $"Muestras: {nave.Muestras}/{nave.muestrasNecesarias}   ·   Puntaje: {nave.Puntaje:0}%   ·   Choques: {nave.Choques}/{EstadoMision.ChoquesMaximos}\n" +
               $"Combustible sobrante para el siguiente nivel: {nave.Combustible:0.0}\n\n{nave.MensajeAstra}"
             : nave.MensajeAstra;
-        panelFin.transform.Find("Continuar").gameObject.SetActive(nave.Gano);
+        var ficha = nave.Gano ? Bitacora.De(nave.numeroNivel) : null;
+        BotonesFin(ficha == null);
+        quiz.SetActive(ficha != null);
+        if (ficha != null)
+        {
+            // Pregunta de ASTRA: repasa lo aprendido en el planeta antes de volver a la base.
+            txtPregunta.text = "PREGUNTA DE ASTRA\n" + ficha.pregunta;
+            for (int i = 0; i < 3; i++)
+                quiz.transform.Find("Opcion" + i).GetComponentInChildren<Text>().text = $"{(char)('A' + i)})  {ficha.opciones[i]}";
+            Narrador.Decir(ficha.pregunta);
+        }
         StartCoroutine(Seleccionar(panelFin));
+    }
+
+    void BotonesFin(bool ver)
+    {
+        panelFin.transform.Find("Continuar").gameObject.SetActive(ver && nave.Gano);
+        panelFin.transform.Find("Reintentar").gameObject.SetActive(ver);
+        panelFin.transform.Find("Menu").gameObject.SetActive(ver);
+    }
+
+    void Responder(int opcion)
+    {
+        var ficha = Bitacora.De(nave.numeroNivel);
+        bool acerto = opcion == ficha.correcta;
+        Bitacora.Responder(nave.numeroNivel, acerto);
+        AudioJuego.Efecto(acerto ? "sfx_muestra" : "sfx_choque", acerto ? 1f : 0.3f);
+        string resultado = acerto
+            ? $"✔ ¡CORRECTO!  {ficha.explicacion}\n★ Insignia de explorador de {ficha.planeta} guardada en la bitácora."
+            : $"✘ CASI.  La respuesta era: {ficha.opciones[ficha.correcta]}.\n{ficha.explicacion}";
+        txtFinDetalle.text = $"Muestras: {nave.Muestras}/{nave.muestrasNecesarias}   ·   Puntaje: {nave.Puntaje:0}%   ·   Combustible sobrante: {nave.Combustible:0.0}\n\n{resultado}";
+        Narrador.Decir((acerto ? "¡Correcto! " : "Casi. La respuesta era: " + ficha.opciones[ficha.correcta] + ". ") + ficha.explicacion);
+        quiz.SetActive(false);
+        BotonesFin(true);
+        StartCoroutine(Seleccionar(panelFin));
+    }
+
+    // Leyenda de colores (arriba a la derecha): forma + nombre + color de la paleta activa.
+    void ConstruirLeyenda(Transform raiz)
+    {
+        string[] nombres = { "MUESTRA", "COMBUSTIBLE", "PELIGRO", "LLEGADA" };
+        leyendaIconos = new Image[nombres.Length];
+        for (int i = 0; i < nombres.Length; i++)
+        {
+            float x = -30 - (nombres.Length - 1 - i) * 190f;
+            var ic = Caja(raiz, new Vector2(1, 1), new Vector2(x - 150, -70), new Vector2(22, 22), Color.white);
+            // Formas distintas: rombo (muestra), barra (combustible), cuadro (peligro), marco (llegada).
+            if (i == 0) { ic.rectTransform.pivot = new Vector2(0.5f, 0.5f); ic.rectTransform.anchoredPosition += new Vector2(-11, -11); ic.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); }
+            if (i == 1) ic.rectTransform.sizeDelta = new Vector2(12, 24);
+            if (i == 3)
+            {
+                var hueco = Caja(ic.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(12, 12), new Color(0, 0, 0, 0.9f));
+                hueco.rectTransform.pivot = new Vector2(0.5f, 0.5f); hueco.rectTransform.anchoredPosition = Vector2.zero;
+            }
+            leyendaIconos[i] = ic;
+            var t = Texto(raiz, nombres[i], 16, new Vector2(x, -68), new Vector2(140, 26), TextAnchor.UpperLeft, false, new Vector2(1, 1));
+            t.color = new Color(1, 1, 1, 0.85f);
+        }
+    }
+
+    void ActualizarLeyenda()
+    {
+        if (leyendaIconos == null) return;
+        for (int i = 0; i < leyendaIconos.Length; i++) leyendaIconos[i].color = Accesibilidad.De(modo, i);
     }
 
     IEnumerator Seleccionar(GameObject panel)
@@ -182,11 +241,12 @@ public class HUDNivel : MonoBehaviour
         if (!pausado) Time.timeScale = lento ? 0.5f : 1f;
         foreach (var (t, tam) in textos) if (t) t.fontSize = Mathf.RoundToInt(tam * (textoGrande ? 1.3f : 1f));
         foreach (var g in acentos) if (g) g.color = Acento;
-        Pintar("Muestra", paletas[modo, 0]);
-        Pintar("Combustible", paletas[modo, 1]);
-        Pintar("Obstaculo", paletas[modo, 2]);
-        Pintar("Aterrizaje", paletas[modo, 3]);
-        Pintar("Meta", paletas[modo, 3]);
+        Pintar("Muestra", Accesibilidad.De(modo, Accesibilidad.Muestra));
+        Pintar("Combustible", Accesibilidad.De(modo, Accesibilidad.Combustible));
+        Pintar("Obstaculo", Accesibilidad.De(modo, Accesibilidad.Peligro));
+        Pintar("Aterrizaje", Accesibilidad.De(modo, Accesibilidad.Llegada));
+        Pintar("Meta", Accesibilidad.De(modo, Accesibilidad.Llegada));
+        ActualizarLeyenda();
         txtModo.text = $"F1 Color: {modos[modo]}   F2 Texto grande   F3 Lento: {(lento ? "Sí" : "No")}   Esc Pausa";
     }
 
@@ -261,9 +321,10 @@ public class HUDNivel : MonoBehaviour
         txtModo = Texto(raiz, "", 18, new Vector2(0, 20), new Vector2(1800, 28), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0));
         txtModo.color = new Color(1, 1, 1, 0.6f);
         if (nave.Modo3D) ConstruirIndicador(raiz);
-        var ctrl = Texto(raiz, nave.Modo3D ? "W / S: nariz arriba / abajo     A / D: girar     Space: turbo     Shift: frenar     Clic derecho o Q / E: cámara     Anillos azules: impulso"
+        var ctrl = Texto(raiz, nave.Modo3D ? "W / S: nariz arriba / abajo     A / D: girar     Space: turbo     Shift: frenar     Clic derecho o Q / E: cámara     Anillos triples: impulso"
                              : nave.ModoFlappy ? "Space / W: subir     S / ↓: bajar" : "Space / W: propulsor     A / D: girar", 20, new Vector2(-30, -30), new Vector2(1400, 30), TextAnchor.UpperRight, false, new Vector2(1, 1));
         ctrl.color = new Color(1, 1, 1, 0.7f);
+        ConstruirLeyenda(raiz);
 
         // Pausa
         panelPausa = Pantalla(raiz, "Pausa");
@@ -277,10 +338,21 @@ public class HUDNivel : MonoBehaviour
         panelFin = Pantalla(raiz, "Fin");
         txtFinTitulo = Texto(panelFin.transform, "", 72, new Vector2(0, 260), new Vector2(1400, 100), TextAnchor.MiddleCenter, true, new Vector2(0.5f, 0.5f));
         txtFinTitulo.fontStyle = FontStyle.Bold;
-        txtFinDetalle = Texto(panelFin.transform, "", 28, new Vector2(0, 110), new Vector2(1400, 200), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
-        Boton(panelFin.transform, "Continuar", string.IsNullOrEmpty(nave.siguienteEscena) ? "VOLVER AL MENÚ" : "VOLVER A LA BASE ORBITAL", -60, () => nave.Continuar());
-        Boton(panelFin.transform, "Reintentar", "REINTENTAR", -150, () => nave.Reintentar());
-        Boton(panelFin.transform, "Menu", "MENÚ PRINCIPAL", -240, IrAlMenu);
+        txtFinDetalle = Texto(panelFin.transform, "", 28, new Vector2(0, 120), new Vector2(1500, 200), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
+        Boton(panelFin.transform, "Continuar", string.IsNullOrEmpty(nave.siguienteEscena) ? "VOLVER AL MENÚ" : "VOLVER A LA BASE ORBITAL", -130, () => nave.Continuar());
+        Boton(panelFin.transform, "Reintentar", "REINTENTAR", -220, () => nave.Reintentar());
+        Boton(panelFin.transform, "Menu", "MENÚ PRINCIPAL", -310, IrAlMenu);
+        // Pregunta de ASTRA (solo al ganar)
+        quiz = new GameObject("Quiz", typeof(RectTransform));
+        var rq = (RectTransform)quiz.transform; rq.SetParent(panelFin.transform, false);
+        rq.anchorMin = Vector2.zero; rq.anchorMax = Vector2.one; rq.offsetMin = rq.offsetMax = Vector2.zero;
+        txtPregunta = Texto(quiz.transform, "", 30, new Vector2(0, -40), new Vector2(1400, 90), TextAnchor.MiddleCenter, true, new Vector2(0.5f, 0.5f));
+        txtPregunta.fontStyle = FontStyle.Bold;
+        for (int i = 0; i < 3; i++)
+        {
+            int k = i;
+            Boton(quiz.transform, "Opcion" + i, "", -140 - i * 84, () => Responder(k), 1100, 26);
+        }
         panelFin.SetActive(false);
     }
 
@@ -333,9 +405,9 @@ public class HUDNivel : MonoBehaviour
     Text Texto(Image padre, string s, int tam, Vector2 pos, Vector2 caja, TextAnchor alin, bool acento = false, Vector2? ancla = null)
         => Texto(padre.transform, s, tam, pos, caja, alin, acento, ancla);
 
-    void Boton(Transform padre, string nombre, string etiqueta, float y, UnityEngine.Events.UnityAction accion)
+    void Boton(Transform padre, string nombre, string etiqueta, float y, UnityEngine.Events.UnityAction accion, float ancho = 560, int tamTexto = 30)
     {
-        var img = Caja(padre, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 70), Acento);
+        var img = Caja(padre, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ancho, 70), Acento);
         img.name = nombre;
         img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         img.rectTransform.anchoredPosition = new Vector2(0, y);
@@ -347,7 +419,7 @@ public class HUDNivel : MonoBehaviour
         c.selectedColor = new Color(1, 1, 1, 0.9f); c.pressedColor = Color.white; c.disabledColor = c.normalColor;
         b.colors = c;
         b.onClick.AddListener(accion);
-        var t = Texto(img.transform, etiqueta, 30, Vector2.zero, new Vector2(560, 70), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
+        var t = Texto(img.transform, etiqueta, tamTexto, Vector2.zero, new Vector2(ancho - 20, 70), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
         t.fontStyle = FontStyle.Bold;
     }
 }

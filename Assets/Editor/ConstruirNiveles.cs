@@ -375,7 +375,7 @@ public static class ConstruirNiveles
             "Sus nubes son de ácido sulfúrico y la presión en la superficie es 92 veces la de la Tierra.",
             "Venus gira al revés que casi todos los planetas, y un día suyo dura más que su año.",
             "Tiene miles de volcanes y hay indicios de que algunos siguen activos.",
-        }, "Los géiseres de lava burbujean antes de estallar: espera a que bajen. Las nubes amarillas son ácido y corroen el tanque. No toques el mar de lava.");
+        }, "Los géiseres de lava burbujean antes de estallar: espera a que bajen. Las nubes bajas son ácido y corroen el tanque. No toques el mar de lava.");
         Reglas3D(c, 232, 118);
         Ambiente(c, Kit.CieloDegradado("Cielo_Venus", new Color(0.72f, 0.46f, 0.18f), niebla, new Color(0.4f, 0.22f, 0.1f), Color.white, 0f),
                  8.87f, new Color(1f, 0.8f, 0.55f), 1.0f, new Color(0.45f, 0.32f, 0.22f), "NIVEL 2 · VENUS", 0.9f, true, niebla, 0.0042f);

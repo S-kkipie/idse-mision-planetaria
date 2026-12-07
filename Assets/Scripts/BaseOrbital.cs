@@ -97,14 +97,15 @@ public class BaseOrbital : MonoBehaviour
             etiquetas[i].enabled = visible;
             if (!visible) continue;
             etiquetas[i].rectTransform.anchoredPosition = new Vector2(s.x, s.y) / escala;
-            etiquetas[i].text = $"{p.numero} · {p.nombre}\n{(p.Completado ? "★ COMPLETADO" : p.Abierto ? "ABIERTO" : "CERRADO")}";
-            etiquetas[i].color = p.Completado ? new Color(1f, 0.85f, 0.2f) : p.Abierto ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 1f, 1f, 0.45f);
+            etiquetas[i].text = $"{p.numero} · {p.nombre}\n{(p.Completado ? (Bitacora.Insignia(p.numero) ? "★ COMPLETADO" : "✔ COMPLETADO") : p.Abierto ? "▶ ABIERTO" : "✖ CERRADO")}";
+            etiquetas[i].color = p.Completado ? Accesibilidad.De(Accesibilidad.Combustible) : p.Abierto ? Accesibilidad.De(Accesibilidad.Llegada) : new Color(1f, 1f, 1f, 0.45f);
         }
     }
 
     public void Decir(string s, float segundos)
     {
         if (txtAstra) txtAstra.text = s;
+        Narrador.Decir(s);
         avisoHasta = Time.unscaledTime + segundos;
     }
 
@@ -127,12 +128,12 @@ public class BaseOrbital : MonoBehaviour
             etiquetas[i].fontStyle = FontStyle.Bold;
         }
 
-        var panel = Caja(cv.transform, new Vector2(0, 1), new Vector2(30, -30), new Vector2(620, 120));
+        var panel = Caja(cv.transform, new Vector2(0, 1), new Vector2(30, -30), new Vector2(860, 120));
         var titulo = Texto(panel.transform, "BASE ORBITAL ODYSSEY", (int)(30 * k), new Vector2(0, 1), new Vector2(20, -14), new Vector2(580, 40), TextAnchor.UpperLeft);
-        titulo.color = new Color(1f, 0.55f, 0.1f); titulo.fontStyle = FontStyle.Bold;
+        titulo.color = Accesibilidad.De(Accesibilidad.Acento); titulo.fontStyle = FontStyle.Bold;
         int hechos = Mathf.Clamp(EstadoMision.Progreso - 1, 0, portales.Length);
-        txtEstado = Texto(panel.transform, $"PLANETAS  {hechos}/{portales.Length}      PUNTAJE  {EstadoMision.Puntaje:0}%      RESERVA  {EstadoMision.CombustibleAcumulado:0.0}",
-                          (int)(22 * k), new Vector2(0, 1), new Vector2(20, -66), new Vector2(590, 34), TextAnchor.UpperLeft);
+        txtEstado = Texto(panel.transform, $"PLANETAS  {hechos}/{portales.Length}      PUNTAJE  {EstadoMision.Puntaje:0}%      RESERVA  {EstadoMision.CombustibleAcumulado:0.0}      INSIGNIAS  {Bitacora.Insignias}/{Bitacora.Fichas.Length}",
+                          (int)(22 * k), new Vector2(0, 1), new Vector2(20, -66), new Vector2(830, 34), TextAnchor.UpperLeft);
 
         var fondoAstra = Caja(cv.transform, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1300, 100));
         fondoAstra.rectTransform.pivot = new Vector2(0.5f, 0);

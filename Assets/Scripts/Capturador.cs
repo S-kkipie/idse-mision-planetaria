@@ -33,15 +33,21 @@ public class Capturador : MonoBehaviour
         menu.MostrarPanel("Opciones");
         yield return Foto("03_opciones");
 
-        // Mismo panel con paleta Alto contraste + texto grande (boton 1 x3, boton 2 x1)
+        // Mismo panel con paleta Alto contraste + texto grande (boton 1 x4, boton 2 x1)
         var botones = GameObject.Find("Opciones").GetComponentsInChildren<Button>();
-        for (int k = 0; k < 3; k++) botones[0].onClick.Invoke();
+        botones[0].onClick.Invoke();
+        yield return Foto("03b_opciones_protanopia");
+        for (int k = 0; k < 2; k++) botones[0].onClick.Invoke();
+        yield return Foto("03c_opciones_tritanopia");
+        botones[0].onClick.Invoke();
         botones[1].onClick.Invoke();
         yield return Foto("04_opciones_alto_contraste_texto_grande");
 
         // Volver a la configuracion normal antes de los creditos
         botones[0].onClick.Invoke();
         botones[1].onClick.Invoke();
+        menu.MostrarPanel("Bitacora");
+        yield return Foto("04b_bitacora");
         menu.MostrarPanel("Creditos");
         yield return new WaitForSecondsRealtime(6f);
         yield return Foto("05_creditos");
