@@ -31,6 +31,6 @@ Material:
     m_Floats:
     - _InvFade: 1
     m_Colors:
-    - _TintColor: {r: 1, g: 0.7, b: 0.2, a: 0.015000001}
+    - _TintColor: {r: 1, g: 0.7, b: 0.2, a: 0.05}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

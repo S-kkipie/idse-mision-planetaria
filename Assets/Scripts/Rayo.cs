@@ -32,8 +32,7 @@ public class Rayo : MonoBehaviour
             float brillo = cargando ? Mathf.PingPong(Time.time * 8f, 1f) : cayendo ? 1f : 0.1f;
             aviso.material.SetColor("_TintColor", new Color(0.6f, 0.8f, 1f, 0.15f + 0.6f * brillo));
         }
-        // En HDRP la luz puntual va en candelas: se escala con el alcance para que ilumine como antes.
-        if (luz) luz.intensity = (cayendo ? 8f : cargando ? 1.5f * Mathf.PingPong(Time.time * 8f, 1f) : 0f) * Mathf.PI * luz.range * luz.range / 50f;
+        if (luz) luz.intensity = cayendo ? 8f : cargando ? 1.5f * Mathf.PingPong(Time.time * 8f, 1f) : 0f;
         if (columna) columna.SetActive(cayendo);
 
         if (!cayendo) { golpeo = false; return; }

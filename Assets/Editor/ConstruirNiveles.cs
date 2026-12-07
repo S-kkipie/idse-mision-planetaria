@@ -31,27 +31,6 @@ public static class ConstruirNiveles
         AssetDatabase.SaveAssets();
     }
 
-    // Fondo 3D del menu: la nave en orbita sobre la Tierra, con la estacion al fondo.
-    public static UnityEngine.SceneManagement.Scene EscenaMenu()
-    {
-        Kit.PrepararAssets();
-        var c = Nuevo(2150, new Vector3(22, -128, 0));
-        Kit.Estrellas(c.fondo, 520, true, 2150);
-        DiscoSol(c, 1900, 110);
-        TierraDesdeOrbita(c);
-        Kit.Modelo("iss_exterior", "Estación", c.nivel, new Vector3(-95, 28, 210), 35, 1f, false);
-        var nave = Kit.Nave(new Vector3(5.6f, -0.9f, -4.5f), ModoNave.Libre3D, 205);
-        UnityEngine.Object.DestroyImmediate(nave.GetComponent<Collider>());
-        nave.transform.rotation = Quaternion.Euler(-8, 205, 14);
-        nave.GetComponent<Rigidbody>().useGravity = false;
-        var giro = nave.AddComponent<Rotador>(); giro.eje = new Vector3(0.1f, 1f, 0f).normalized; giro.gradosPorSegundo = 5f;
-        foreach (var ps in nave.GetComponentsInChildren<ParticleSystem>()) { var mm = ps.main; mm.playOnAwake = true; }
-        c.cam = Kit.Camara(new Vector3(0, 1.6f, -13.5f), 46, 3200);
-        c.cam.transform.rotation = Quaternion.Euler(3, 4, 0);
-        Atmosfera(c, CieloEspacio("Skybox_Menu"), new Color(1f, 0.97f, 0.92f), 1.3f, new Color(0.3f, 0.33f, 0.42f), false, Color.gray, 0f);
-        return c.escena;
-    }
-
     // ---------- Contexto comun ----------
 
     class Ctx
@@ -108,38 +87,22 @@ public static class ConstruirNiveles
         }
     }
 
-    static void Ambiente(Ctx c, DatosCielo cielo, float gravedad, Color colorSol, float intensidad, Color ambiente, string titulo, float tono,
+    static void Ambiente(Ctx c, Material cielo, float gravedad, Color colorSol, float intensidad, Color ambiente, string titulo, float tono,
                          bool niebla = false, Color? colorNiebla = null, float densidad = 0f)
     {
         var sistema = new GameObject("Sistema");
         c.amb = sistema.AddComponent<PlanetaAmbiente>();
-        c.amb.luzSol = c.luz; c.amb.gravedad = gravedad;
+        c.amb.skyboxPlaneta = cielo; c.amb.luzSol = c.luz; c.amb.gravedad = gravedad;
         c.amb.colorSol = colorSol; c.amb.intensidadSol = intensidad; c.amb.luzAmbiente = ambiente;
         c.amb.niebla = niebla; c.amb.colorNiebla = colorNiebla ?? Color.gray; c.amb.densidadNiebla = densidad;
         c.hud = sistema.AddComponent<HUDNivel>();
         c.hud.nave = c.reglas; c.hud.titulo = titulo; c.hud.tonoMusica = tono;
-        Atmosfera(c, cielo, colorSol, intensidad, ambiente, niebla, c.amb.colorNiebla, densidad);
-    }
-
-    // Cielo, niebla, sol y posprocesado de la escena (Volume de HDRP).
-    static void Atmosfera(Ctx c, DatosCielo cielo, Color colorSol, float intensidad, Color ambiente, bool niebla, Color colorNiebla, float densidad)
-    {
-        Kit.Volumen(cielo, ambiente, niebla, colorNiebla, densidad);
-        c.luz.color = colorSol; c.luz.intensity = intensidad * Mathf.PI * 1.3f;   // lux (PI = intensidad del pipeline antiguo), con el sol algo mas duro
-        if (cielo.espacio && c.cam)
-        {
-            var hd = c.cam.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
-            hd.clearColorMode = UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData.ClearColorMode.Color;
-            hd.backgroundColorHDR = Color.black;
-        }
-        if (!cielo.espacio && cielo.tamSol > 0f)
-        {
-            // Disco del Sol en cielos con atmosfera: una esfera emisiva lejana en la direccion de la luz.
-            float d = c.cam ? c.cam.farClipPlane * 0.86f : 2200f;
-            float tam = 2f * d * Mathf.Sqrt(2f * cielo.tamSol) * 0.9f;
-            var s = Kit.Pieza(PrimitiveType.Sphere, "Sol", c.fondo, -c.luz.transform.forward * d, Vector3.one * tam, Kit.Unlit("Sol_" + cielo.nombre, cielo.sol, 60f));
-            s.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
+        RenderSettings.skybox = cielo;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = ambiente;
+        RenderSettings.fog = niebla;
+        if (niebla) { RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = c.amb.colorNiebla; RenderSettings.fogDensity = densidad; }
+        c.luz.color = colorSol; c.luz.intensity = intensidad;
     }
 
     static void Guardar(Ctx c, string escena)
@@ -148,32 +111,16 @@ public static class ConstruirNiveles
         Debug.Log("NIVEL_GENERADO " + escena);
     }
 
-    static DatosCielo CieloEspacio(string nombre) => Kit.CieloEspacio(nombre);
+    static Material CieloEspacio(string nombre) => Kit.Cielo(nombre, Color.black, new Color(0.01f, 0.01f, 0.02f), 0f, 0.2f, false);
 
     // Sol visible como esfera (solo en cielos sin atmosfera): se coloca en la direccion de la luz.
     static void DiscoSol(Ctx c, float distancia, float tam)
     {
         var p = -c.luz.transform.forward * distancia;
-        var s = Kit.Pieza(PrimitiveType.Sphere, "Sol", c.fondo, p, Vector3.one * tam, Kit.Unlit("Sol", new Color(1f, 0.95f, 0.75f), 60f));
+        var s = Kit.Pieza(PrimitiveType.Sphere, "Sol", c.fondo, p, Vector3.one * tam, Kit.Unlit("Sol", new Color(1f, 0.95f, 0.75f)));
         s.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         var h = Kit.Pieza(PrimitiveType.Sphere, "Corona solar", c.fondo, p, Vector3.one * tam * 1.5f, Kit.Aditivo("Corona", new Color(1f, 0.8f, 0.45f, 0.12f)));
         h.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-    }
-
-    // Piedras pequenas y cascotes por todo el terreno (sin colision): dan escala y detalle al suelo.
-    static void Guijarros(Ctx c, Func<float, float, float> suelo, Material roca, int cantidad, float radio)
-    {
-        var g = Kit.Grupo("Guijarros", c.fondo);
-        var rnd = new System.Random(4242);
-        for (int i = 0; i < cantidad; i++)
-        {
-            float a = (float)rnd.NextDouble() * Mathf.PI * 2f, r = Mathf.Sqrt((float)rnd.NextDouble()) * radio;
-            float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
-            float s = Mathf.Lerp(0.25f, 1.5f, Mathf.Pow((float)rnd.NextDouble(), 2.5f));
-            var tam = new Vector3(s * (0.8f + (float)rnd.NextDouble() * 0.7f), s * (0.45f + (float)rnd.NextDouble() * 0.5f), s * (0.8f + (float)rnd.NextDouble() * 0.7f));
-            var p = Kit.Roca("Guijarro", g, new Vector3(x, suelo(x, z) + tam.y * 0.18f, z), tam, roca, "Untagged", i,
-                             new Vector3((float)rnd.NextDouble() * 30f, (float)rnd.NextDouble() * 360f, (float)rnd.NextDouble() * 30f), false);
-        }
     }
 
     // ---------- Ruta de los niveles 3D ----------
@@ -333,13 +280,12 @@ public static class ConstruirNiveles
             float db = new Vector2(x - basePos.x, z - basePos.z).magnitude;
             return Mathf.Lerp(10f, h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(30, 58, db))); // explanada de la base
         };
-        var mSuelo = Kit.Suelo("Suelo_Mercurio", "moon_01", new Color(0.82f, 0.8f, 0.78f), "moon_meteor_01", new Color(0.7f, 0.67f, 0.64f), 20f);
+        var mSuelo = Kit.Tex("Suelo_Mercurio", "moon_01", new Color(0.82f, 0.8f, 0.78f), Vector2.one, 0.05f);
         var roca = Kit.Tex("Roca_Mercurio", "moon_rock_01", new Color(0.95f, 0.85f, 0.78f), Vector2.one);
 
         Kit.Estrellas(c.fondo, 460, true, 88);
         DiscoSol(c, 1700, 500); // desde Mercurio el Sol se ve casi tres veces mas grande que desde la Tierra
-        Kit.Terreno("Terreno_Mercurio", c.nivel, 860, 280, suelo, mSuelo, 20f, "Obstaculo", 0.9f);
-        Guijarros(c, suelo, roca, 900, 300f);
+        Kit.Terreno("Terreno_Mercurio", c.nivel, 860, 150, suelo, mSuelo, 20f);
         var m = Trazar(0, true, suelo, new[] { 14f, 20f, 13f }, 20f, 26f);
         m.extras.Add(basePos); m.extras.Add(basePos + new Vector3(-28, 0, 16));
         PonerObjetivos(c, m);
@@ -382,12 +328,13 @@ public static class ConstruirNiveles
             }
             return h + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(215, 340, r)) * 85f;
         };
-        var mSuelo = Kit.Suelo("Suelo_Venus", "burned_ground_01", new Color(1f, 0.78f, 0.6f), "volcanic_rock_tiles", new Color(0.55f, 0.42f, 0.36f), 18f, 0.12f);
+        var mSuelo = Kit.Tex("Suelo_Venus", "burned_ground_01", new Color(1f, 0.78f, 0.6f), Vector2.one, 0.05f);
         var roca = Kit.Tex("Roca_Venus", "volcanic_rock_tiles", new Color(0.85f, 0.6f, 0.45f), new Vector2(1.5f, 1.5f));
         var lava = Kit.Emisivo("Lava", new Color(1f, 0.3f, 0.03f), 1.0f);
         var acido = Kit.Translucido("Nube_Acida", new Color(0.95f, 0.9f, 0.2f, 0.5f));
+        var nubeTecho = Kit.Translucido("Nube_Venus", new Color(0.95f, 0.75f, 0.4f, 0.55f));
 
-        Kit.Terreno("Terreno_Venus", c.nivel, 860, 280, suelo, mSuelo, 18f, "Obstaculo", 0.8f);
+        Kit.Terreno("Terreno_Venus", c.nivel, 860, 150, suelo, mSuelo, 18f);
         // Mar de lava: cubre todo lo que queda por debajo de y = 1.5. Tocarlo es un choque.
         Kit.Solido(PrimitiveType.Cube, "Mar de lava", c.obs, new Vector3(0, 0.5f, 0), new Vector3(900, 2, 900), lava, "Obstaculo")
            .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -395,7 +342,9 @@ public static class ConstruirNiveles
         {
             float y = suelo(k.x, k.z);
             Kit.Pieza(PrimitiveType.Sphere, "Lava del cráter", c.fondo, new Vector3(k.x, y + 2f, k.z), new Vector3(k.r * 0.4f, 5f, k.r * 0.4f), lava);
-            Kit.LuzPunto("Resplandor del volcán", c.fondo, new Vector3(k.x, y + 14f, k.z), new Color(1f, 0.4f, 0.1f), k.r * 1.4f, 3f);
+            var luz = new GameObject("Resplandor del volcán").AddComponent<Light>();
+            luz.transform.SetParent(c.fondo, false); luz.transform.localPosition = new Vector3(k.x, y + 14f, k.z);
+            luz.type = LightType.Point; luz.color = new Color(1f, 0.4f, 0.1f); luz.range = k.r * 1.4f; luz.intensity = 3f;
         }
 
         var m = Trazar(0, false, suelo, new[] { 18f, 24f, 16f, 26f }, 22f, 30f);
@@ -418,6 +367,7 @@ public static class ConstruirNiveles
             else
                 Kit.NubeAcida(nubes, p + m.lados[i / 2] * (i % 4 == 0 ? 9f : -9f), new Vector3(34, 20, 34), acido, i);
         }
+        Kit.Nubes(c.fondo, 46, 330, 125, 160, 45, 80, nubeTecho, 224);
 
         Jugador(c, ModoNave.Libre3D, m.inicio, m.yaw, 2, "Venus", 4, "Nivel3_Marte", new[]
         {
@@ -427,7 +377,7 @@ public static class ConstruirNiveles
             "Tiene miles de volcanes y hay indicios de que algunos siguen activos.",
         }, "Los géiseres de lava burbujean antes de estallar: espera a que bajen. Las nubes amarillas son ácido y corroen el tanque. No toques el mar de lava.");
         Reglas3D(c, 232, 118);
-        Ambiente(c, Kit.CieloDegradado("Cielo_Venus", new Color(0.72f, 0.46f, 0.18f), niebla, new Color(0.4f, 0.22f, 0.1f), Color.white, 0f).ConNubes(3, new Color(1f, 0.72f, 0.36f), 300f),
+        Ambiente(c, Kit.CieloDegradado("Cielo_Venus", new Color(0.72f, 0.46f, 0.18f), niebla, new Color(0.4f, 0.22f, 0.1f), Color.white, 0f),
                  8.87f, new Color(1f, 0.8f, 0.55f), 1.0f, new Color(0.45f, 0.32f, 0.22f), "NIVEL 2 · VENUS", 0.9f, true, niebla, 0.0042f);
         Guardar(c, "Nivel2_Venus");
     }
@@ -447,16 +397,15 @@ public static class ConstruirNiveles
             float db = new Vector2(x - baseMarte.x, z - baseMarte.z).magnitude;
             return Mathf.Lerp(14f, h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(34, 64, db))); // explanada del habitat
         };
-        var mSuelo = Kit.Suelo("Suelo_Marte", "red_sand", new Color(1f, 0.82f, 0.7f), "rock_face_03", new Color(0.92f, 0.58f, 0.42f), 18f);
+        var mSuelo = Kit.Tex("Suelo_Marte", "red_sand", new Color(1f, 0.82f, 0.7f), Vector2.one, 0.05f);
         var roca = Kit.Tex("Roca_Marte", "rock_face_03", new Color(0.95f, 0.6f, 0.45f), new Vector2(2, 2));
         var meteoro = Kit.Tex("Meteorito", "moon_rock_05", new Color(0.5f, 0.38f, 0.33f), Vector2.one, 0.3f);
-        meteoro.SetColor("_EmissiveColor", new Color(0.9f, 0.3f, 0.05f).linear * 4f); UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(meteoro);
+        meteoro.EnableKeyword("_EMISSION"); meteoro.SetColor("_EmissionColor", new Color(0.9f, 0.3f, 0.05f));
         var estela = Kit.Aditivo("Estela_Meteorito", new Color(1f, 0.5f, 0.1f, 0.6f));
         var luna = Kit.Tex("Luna_Roca", "moon_rock_03", new Color(0.7f, 0.66f, 0.62f), Vector2.one);
         var polvo = new Color(0.8f, 0.52f, 0.34f);
 
-        Kit.Terreno("Terreno_Marte", c.nivel, 860, 280, suelo, mSuelo, 18f, "Obstaculo", 0.9f);
-        Guijarros(c, suelo, roca, 900, 300f);
+        Kit.Terreno("Terreno_Marte", c.nivel, 860, 150, suelo, mSuelo, 18f);
         var m = Trazar(0, false, suelo, new[] { 16f, 24f, 12f, 30f, 18f }, 22f, 30f);
         m.extras.Add(baseMarte); m.extras.Add(baseMarte + new Vector3(-26, 0, 20));
         PonerObjetivos(c, m);
@@ -503,12 +452,9 @@ public static class ConstruirNiveles
     // Suelo de nubes de los gigantes gaseosos: una capa ondulada que hace de "piso" (no hay superficie solida).
     static Func<float, float, float> CapaDeNubes(Ctx c, string nombre, Color tinte, float semilla)
     {
-        // Mar de nubes: cumulos redondeados con valles marcados (ruido "billow") y ondulacion suave.
-        Func<float, float, float> suelo = (x, z) =>
-            9f * Mathf.Abs(2f * Kit.Fbm(x, z, 0.0085f, 3, semilla) - 1f) + 3.5f * Kit.Fbm(x, z, 0.03f, 2, semilla + 5f);
+        Func<float, float, float> suelo = (x, z) => 7f * Kit.Fbm(x, z, 0.012f, 3, semilla);
         var mat = Kit.Tex(nombre, "snow_02", tinte, Vector2.one, 0f);
-        mat.SetFloat("_NormalScale", 0.35f);
-        Kit.Terreno("Capa_" + nombre, c.nivel, 1500, 200, suelo, mat, 150f);
+        Kit.Terreno("Capa_" + nombre, c.nivel, 1500, 110, suelo, mat, 55f);
         return suelo;
     }
 
@@ -520,6 +466,7 @@ public static class ConstruirNiveles
         var c = Nuevo(404, new Vector3(42, 60, 0));
         var niebla = new Color(0.8f, 0.58f, 0.38f);
         var suelo = CapaDeNubes(c, "Nubes_Jupiter", new Color(0.98f, 0.72f, 0.48f), 4f);
+        Kit.Nubes(c.fondo, 30, 320, 75, 150, 22, 44, Kit.Translucido("Nube_Jupiter", new Color(1f, 0.86f, 0.68f, 0.24f)), 404);
         var fragmento = Kit.Tex("Fragmento_Tormenta", "rock_face_03", new Color(0.5f, 0.33f, 0.24f), new Vector2(2, 2));
         var ojoRojo = Kit.Emisivo("Ojo_Mancha_Roja", new Color(0.75f, 0.14f, 0.08f), 0.9f);
         var ojoOcre = Kit.Emisivo("Ojo_Remolino", new Color(0.6f, 0.4f, 0.22f), 0.5f);
@@ -549,7 +496,7 @@ public static class ConstruirNiveles
         }, "Júpiter no tiene suelo: volamos sobre sus nubes. Los remolinos atraen la nave y las esferas que parpadean avisan dónde caerá un rayo.");
         c.control.factorGravedad = 0.3f;
         Reglas3D(c, 235, 140);
-        Ambiente(c, Kit.CieloDegradado("Cielo_Jupiter", new Color(0.5f, 0.36f, 0.28f), niebla, new Color(0.6f, 0.42f, 0.28f), new Color(1f, 0.95f, 0.85f), 0.0002f, 0.25f).ConNubes(2, new Color(1f, 0.84f, 0.66f), 520f),
+        Ambiente(c, Kit.CieloDegradado("Cielo_Jupiter", new Color(0.5f, 0.36f, 0.28f), niebla, new Color(0.6f, 0.42f, 0.28f), new Color(1f, 0.95f, 0.85f), 0.0002f, 0.25f),
                  24.79f, new Color(1f, 0.88f, 0.72f), 1.0f, new Color(0.5f, 0.42f, 0.35f), "NIVEL 4 · JÚPITER", 0.8f, true, niebla, 0.0042f);
         Guardar(c, "Nivel4_Jupiter");
     }
@@ -568,11 +515,19 @@ public static class ConstruirNiveles
         // Saturno y sus anillos: el plano de juego ES el plano de los anillos.
         var centro = new Vector3(-760, plano, 760);
         const float radioPlaneta = 330f;
-        Kit.Planeta("Saturno", c.fondo, centro, radioPlaneta * 2f,
-                    Kit.MatBandas("Saturno_Planeta", new Color(0.93f, 0.82f, 0.58f), new Color(0.78f, 0.63f, 0.42f), new Color(0.98f, 0.92f, 0.76f), 5, 11f, 0.12f));
-        Kit.DiscoAnillos("Anillos de Saturno", c.fondo, centro, 420f, 1560f, new Color(0.95f, 0.87f, 0.7f), 5, 0.42f);
-        Kit.Planeta("Titán", c.fondo, new Vector3(700, 260, 500), 60,
-                    Kit.MatBandas("Titan", new Color(0.9f, 0.62f, 0.25f), new Color(0.8f, 0.5f, 0.2f), new Color(0.95f, 0.72f, 0.36f), 9, 5f, 0.1f));
+        Kit.Pieza(PrimitiveType.Sphere, "Saturno", c.fondo, centro, Vector3.one * radioPlaneta * 2f, Kit.Mat("Saturno_Planeta", "Standard", new Color(0.93f, 0.83f, 0.6f), 0.05f));
+        var banda = Kit.Mat("Saturno_Banda", "Standard", new Color(0.8f, 0.66f, 0.45f), 0.05f);
+        foreach (float h in new[] { -230f, -140f, -55f, 70f, 160f, 245f })
+        {
+            float r = Mathf.Sqrt(radioPlaneta * radioPlaneta - h * h) + 1.5f;
+            Kit.Pieza(PrimitiveType.Cylinder, "Banda de nubes", c.fondo, centro + Vector3.up * h, new Vector3(r * 2f, 11f, r * 2f), banda);
+        }
+        var anilloA = Kit.Translucido("Anillo_Saturno_A", new Color(0.92f, 0.86f, 0.72f, 0.09f));
+        var anilloB = Kit.Translucido("Anillo_Saturno_B", new Color(0.8f, 0.72f, 0.6f, 0.07f));
+        foreach (var (diam, mat, dy) in new[] { (2900f, anilloB, 0f), (1500f, anilloA, 0.2f) })
+            Kit.Pieza(PrimitiveType.Cylinder, "Anillos de Saturno", c.fondo, centro + Vector3.up * dy, new Vector3(diam, 0.05f, diam), mat)
+               .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        Kit.Pieza(PrimitiveType.Sphere, "Titán", c.fondo, new Vector3(700, 260, 500), Vector3.one * 60, Kit.Mat("Titan", "Standard", new Color(0.9f, 0.62f, 0.25f), 0.05f));
         Kit.Particulas(c.fondo, "Polvo de los anillos", new Vector3(0, plano, 0), new Vector3(520, 10, 520), new Color(1, 1, 1, 0.7f), 260, 6f, 0.5f, new Vector3(2.5f, 0, 1f), 3000);
 
         // Tres cinturones de fragmentos de hielo que giran alrededor del centro.
@@ -634,6 +589,7 @@ public static class ConstruirNiveles
         var c = Nuevo(606, new Vector3(48, -70, 0));
         var niebla = new Color(0.62f, 0.88f, 0.88f);
         var suelo = CapaDeNubes(c, "Nubes_Urano", new Color(0.6f, 0.93f, 0.93f), 6f);
+        Kit.Nubes(c.fondo, 28, 320, 80, 150, 22, 42, Kit.Translucido("Nube_Urano", new Color(0.85f, 1f, 1f, 0.22f)), 606);
         var hielo = Kit.Tex("Hielo_Urano", "snow_02", new Color(0.8f, 0.97f, 1f), Vector2.one, 0.6f);
         var gravedad = new Vector3(1f, -0.25f, 0f);
 
@@ -660,7 +616,7 @@ public static class ConstruirNiveles
         }, "Urano gira acostado: aquí la gravedad tira de lado y la nave deriva todo el tiempo. Mira los cristales de hielo: caen hacia donde nos arrastra.");
         c.control.factorGravedad = 1.2f;
         Reglas3D(c, 235, 140);
-        Ambiente(c, Kit.CieloDegradado("Cielo_Urano", new Color(0.3f, 0.66f, 0.72f), niebla, new Color(0.45f, 0.75f, 0.75f), Color.white, 0.00012f, 0.2f).ConNubes(2, new Color(0.82f, 1f, 1f), 520f),
+        Ambiente(c, Kit.CieloDegradado("Cielo_Urano", new Color(0.3f, 0.66f, 0.72f), niebla, new Color(0.45f, 0.75f, 0.75f), Color.white, 0.00012f, 0.2f),
                  8.69f, new Color(0.9f, 1f, 1f), 1.0f, new Color(0.42f, 0.55f, 0.56f), "NIVEL 6 · URANO", 0.94f, true, niebla, 0.0038f);
         c.amb.direccionGravedad = gravedad;
         Guardar(c, "Nivel6_Urano");
@@ -674,6 +630,7 @@ public static class ConstruirNiveles
         var c = Nuevo(707, new Vector3(30, 150, 0));
         var niebla = new Color(0.12f, 0.2f, 0.5f);
         var suelo = CapaDeNubes(c, "Nubes_Neptuno", new Color(0.22f, 0.38f, 0.9f), 7f);
+        Kit.Nubes(c.fondo, 28, 320, 80, 150, 22, 44, Kit.Translucido("Nube_Neptuno", new Color(0.5f, 0.65f, 1f, 0.2f)), 707);
         var fragmento = Kit.Tex("Fragmento_Neptuno", "snow_02", new Color(0.45f, 0.6f, 0.95f), Vector2.one, 0.5f);
         var ojo = Kit.Emisivo("Ojo_Mancha_Oscura", new Color(0.05f, 0.08f, 0.3f), 0.6f);
 
@@ -706,7 +663,7 @@ public static class ConstruirNiveles
         }, "Neptuno tiene los vientos más rápidos del sistema solar. En las tormentas las ráfagas cambian de dirección, y la Gran Mancha Oscura atrae la nave.");
         c.control.factorGravedad = 0.35f;
         Reglas3D(c, 235, 140);
-        Ambiente(c, Kit.CieloDegradado("Cielo_Neptuno", new Color(0.02f, 0.05f, 0.22f), niebla, new Color(0.06f, 0.1f, 0.3f), new Color(0.8f, 0.9f, 1f), 0.0001f, 0.15f).ConNubes(2, new Color(0.5f, 0.66f, 1f), 520f),
+        Ambiente(c, Kit.CieloDegradado("Cielo_Neptuno", new Color(0.02f, 0.05f, 0.22f), niebla, new Color(0.06f, 0.1f, 0.3f), new Color(0.8f, 0.9f, 1f), 0.0001f, 0.15f),
                  11.15f, new Color(0.75f, 0.85f, 1f), 0.85f, new Color(0.26f, 0.33f, 0.52f), "NIVEL 7 · NEPTUNO", 0.85f, true, niebla, 0.0045f);
         Guardar(c, "Nivel7_Neptuno");
     }
@@ -717,7 +674,7 @@ public static class ConstruirNiveles
     static void Tierra()
     {
         var c = Nuevo(808, new Vector3(40, -35, 0));
-        const float giro = -20f, alturaBase = 12f, nivelAgua = 9.6f;
+        const float giro = -20f, alturaBase = 6f;
         var basePos = EnMapa(metaBase, giro, false);
         Func<float, float, float> suelo = (x, z) =>
         {
@@ -726,23 +683,20 @@ public static class ConstruirNiveles
             float d = new Vector2(x - basePos.x, z - basePos.z).magnitude;
             return Mathf.Lerp(alturaBase, h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(100, 150, d))); // explanada de la base
         };
-        var pasto = Kit.Suelo("Suelo_Tierra", "sparse_grass", new Color(0.78f, 1f, 0.7f), "rock_face_03", new Color(0.7f, 0.7f, 0.66f), 16f);
+        var pasto = Kit.Tex("Suelo_Tierra", "sparse_grass", new Color(0.78f, 1f, 0.7f), Vector2.one, 0.05f);
         var roca = Kit.Tex("Roca_Tierra", "rock_face_03", new Color(0.75f, 0.75f, 0.72f), new Vector2(2, 2));
         var metal = Kit.Tex("Metal_Base", "metal_plate", new Color(0.8f, 0.82f, 0.88f), new Vector2(3, 2), 0.5f);
-        var chatarra = Kit.Tex("Chatarra_Espacial", "metal_plate", new Color(0.62f, 0.62f, 0.66f), Vector2.one, 0.6f, 0.9f);
-        // Lagos: agua en calma en las zonas bajas; refleja el cielo, las nubes y la nave (reflejos trazados).
-        var agua = Kit.Pieza(PrimitiveType.Plane, "Lagos", c.nivel, new Vector3(0, nivelAgua, 0), new Vector3(86, 1, 86),
-                             Kit.Mat("Agua_Tierra", "Standard", new Color(0.03f, 0.1f, 0.13f), 0.96f, 0f));
-        agua.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var chatarra = Kit.Tex("Chatarra_Espacial", "metal_plate", new Color(0.6f, 0.6f, 0.65f), Vector2.one, 0.6f);
+        var panel = Kit.Emisivo("Panel_Solar", new Color(0.1f, 0.25f, 0.7f), 0.5f);
 
-        Kit.Terreno("Terreno_Tierra", c.nivel, 860, 280, suelo, pasto, 16f, "Obstaculo", 0.7f);
-        Guijarros(c, suelo, roca, 600, 300f);
+        Kit.Terreno("Terreno_Tierra", c.nivel, 860, 150, suelo, pasto, 16f);
         var m = Trazar(giro, false, suelo, new[] { 85f, 55f, 28f }, 11f, 125f);
         m.meta = new Vector3(basePos.x, alturaBase + 11f, basePos.z);
         for (int i = 0; i < m.muestras.Length; i++) Kit.Muestra(c.items, $"Muestra {i + 1}", m.muestras[i], true);
         for (int i = 0; i < m.combustibles.Length; i++) Kit.Combustible(c.items, $"Combustible {i + 1}", m.combustibles[i], true);
         PonerImpulsos(c, m, suelo);
         Esparcir(c, m, 34, 210, suelo, roca, 4, 11);
+        Kit.Nubes(c.fondo, 22, 280, 60, 135, 16, 30, Kit.Translucido("Nube_Tierra", new Color(1f, 1f, 1f, 0.3f)), 808);
         Kit.Pieza(PrimitiveType.Sphere, "Luna", c.fondo, new Vector3(-520, 520, 900), Vector3.one * 95, Kit.Tex("Luna", "moon_01", Color.white, new Vector2(2, 1)));
 
         // Basura espacial: dos cinturones de chatarra y satelites viejos que giran en sentidos opuestos.
@@ -758,10 +712,12 @@ public static class ConstruirNiveles
             {
                 float a = (i + c.R(-0.3f, 0.3f)) * Mathf.PI * 2f / n, r = radio + c.R(-9f, 9f);
                 var p = new Vector3(Mathf.Cos(a) * r, c.R(-9f, 9f), Mathf.Sin(a) * r);
-                var pieza = i % 4 == 0
-                    ? Kit.Satelite(g, p, c.R(0.85f, 1.25f))
-                    : Kit.Roca("Chatarra", g, p, new Vector3(c.R(2.5f, 6.5f), c.R(0.35f, 1.3f), c.R(2f, 5.5f)), chatarra, "Obstaculo", i);
+                var pieza = Kit.Solido(PrimitiveType.Cube, i % 4 == 0 ? "Satélite viejo" : "Chatarra", g, p,
+                                       i % 4 == 0 ? new Vector3(3.2f, 3.2f, 4.5f) : new Vector3(c.R(2, 7), c.R(0.6f, 3), c.R(2, 6)), chatarra, "Obstaculo");
                 pieza.transform.localRotation = Quaternion.Euler(c.R(0, 360), c.R(0, 360), c.R(0, 360));
+                if (i % 4 != 0) continue;
+                Kit.Pieza(PrimitiveType.Cube, "Panel solar", pieza.transform, new Vector3(1.9f, 0, 0), new Vector3(2.6f, 0.06f, 0.8f), panel);
+                Kit.Pieza(PrimitiveType.Cube, "Panel solar", pieza.transform, new Vector3(-1.9f, 0, 0), new Vector3(2.6f, 0.06f, 0.8f), panel);
             }
         }
 
@@ -797,9 +753,8 @@ public static class ConstruirNiveles
         }, "Última etapa: recoge las 3 cápsulas de datos mientras bajas desde la órbita. Cuidado con los cinturones de basura espacial que giran.");
         c.reglas.mensajeVictoria = "ASTRA: ¡Bienvenido a casa! Entregamos las muestras de los siete planetas. MISIÓN PLANETARIA cumplida, piloto.";
         Reglas3D(c, 235, 180);
-        var cielo = Kit.CieloDegradado("Cielo_Tierra", new Color(0.2f, 0.45f, 0.88f), new Color(0.68f, 0.8f, 0.95f), new Color(0.5f, 0.62f, 0.62f), new Color(1f, 0.98f, 0.9f), 0f, 0.2f).ConNubes(2, Color.white, 900f);
-        cielo.fisico = true;
-        Ambiente(c, cielo, 9.81f, new Color(1f, 0.97f, 0.9f), 1.3f, new Color(0.45f, 0.5f, 0.58f), "NIVEL 8 · TIERRA", 1.19f, true, new Color(0.68f, 0.8f, 0.95f), 0.0005f);
+        var cielo = Kit.CieloDegradado("Cielo_Tierra", new Color(0.2f, 0.45f, 0.88f), new Color(0.68f, 0.8f, 0.95f), new Color(0.5f, 0.62f, 0.62f), new Color(1f, 0.98f, 0.9f), 0.0004f, 0.2f);
+        Ambiente(c, cielo, 9.81f, new Color(1f, 0.97f, 0.9f), 1.3f, new Color(0.45f, 0.5f, 0.58f), "NIVEL 8 · TIERRA", 1.19f, true, new Color(0.68f, 0.8f, 0.95f), 0.0013f);
         Guardar(c, "Nivel8_Tierra");
     }
 
@@ -817,10 +772,15 @@ public static class ConstruirNiveles
 
     static PlanetaAmbiente AmbienteOrbita(Ctx c, GameObject sistema, string cieloNombre)
     {
+        var cielo = CieloEspacio(cieloNombre);
         var amb = sistema.AddComponent<PlanetaAmbiente>();
-        amb.luzSol = c.luz; amb.gravedad = 0f;
+        amb.skyboxPlaneta = cielo; amb.luzSol = c.luz; amb.gravedad = 0f;
         amb.colorSol = new Color(1f, 0.97f, 0.92f); amb.intensidadSol = 1.25f; amb.luzAmbiente = new Color(0.3f, 0.33f, 0.42f);
-        Atmosfera(c, CieloEspacio(cieloNombre), amb.colorSol, amb.intensidadSol, amb.luzAmbiente, false, Color.gray, 0f);
+        RenderSettings.skybox = cielo;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = amb.luzAmbiente;
+        RenderSettings.fog = false;
+        c.luz.color = amb.colorSol; c.luz.intensity = amb.intensidadSol;
         return amb;
     }
 
@@ -905,12 +865,12 @@ public static class ConstruirNiveles
         var planetas = new (string nombre, Material mat, float tam)[]
         {
             ("MERCURIO", Kit.MatPlaneta("Planeta_Mercurio", "moon_color", new Color(0.85f, 0.8f, 0.76f)), 44f),
-            ("VENUS",    Kit.MatBandas("Planeta_Venus", new Color(0.93f, 0.78f, 0.45f), new Color(0.8f, 0.6f, 0.3f), new Color(0.98f, 0.9f, 0.62f), 2, 4f, 0.2f), 56f),
+            ("VENUS",    Kit.Tex("Planeta_Venus", "red_sand", new Color(1f, 0.85f, 0.45f), new Vector2(2, 1)), 56f),
             ("MARTE",    Kit.MatPlaneta("Planeta_Marte", "mars_color", Color.white), 50f),
-            ("JÚPITER",  Kit.MatBandas("Planeta_Jupiter", new Color(0.86f, 0.72f, 0.56f), new Color(0.62f, 0.4f, 0.26f), new Color(0.96f, 0.9f, 0.8f), 4, 12f), 86f),
-            ("SATURNO",  Kit.MatBandas("Planeta_Saturno", new Color(0.93f, 0.82f, 0.58f), new Color(0.78f, 0.63f, 0.42f), new Color(0.98f, 0.92f, 0.76f), 5, 11f), 74f),
-            ("URANO",    Kit.MatBandas("Planeta_Urano", new Color(0.55f, 0.88f, 0.9f), new Color(0.46f, 0.8f, 0.85f), new Color(0.7f, 0.95f, 0.95f), 6, 4f), 64f),
-            ("NEPTUNO",  Kit.MatBandas("Planeta_Neptuno", new Color(0.16f, 0.3f, 0.85f), new Color(0.08f, 0.16f, 0.55f), new Color(0.4f, 0.55f, 0.95f), 7, 6f), 62f),
+            ("JÚPITER",  Kit.Tex("Planeta_Jupiter", "rock_face_03", new Color(1f, 0.78f, 0.55f), new Vector2(1, 5)), 86f),
+            ("SATURNO",  Kit.Tex("Planeta_Saturno", "rock_face_03", new Color(1f, 0.9f, 0.62f), new Vector2(1, 6)), 74f),
+            ("URANO",    Kit.Mat("Planeta_Urano", "Standard", new Color(0.55f, 0.9f, 0.92f), 0.4f), 64f),
+            ("NEPTUNO",  Kit.Mat("Planeta_Neptuno", "Standard", new Color(0.18f, 0.32f, 0.9f), 0.4f), 62f),
             ("LA TIERRA", Kit.MatPlaneta("Planeta_Tierra", "earth_day", Color.white, 0.3f), 58f),
         };
         var colores = new[]
@@ -940,8 +900,10 @@ public static class ConstruirNiveles
             esfera.AddComponent<Rotador>().gradosPorSegundo = 3f;
             if (i == 4) // anillos de Saturno
             {
-                var an = Kit.DiscoAnillos("Anillos del portal de Saturno", c.fondo, pp, planetas[i].tam * 0.62f, planetas[i].tam * 1.15f, new Color(0.95f, 0.87f, 0.7f), 5, 0.85f);
+                var an = Kit.Pieza(PrimitiveType.Cylinder, "Anillos", c.fondo, pp, new Vector3(planetas[i].tam * 2.1f, 0.15f, planetas[i].tam * 2.1f),
+                                   Kit.Translucido("Planeta_Saturno_Anillos", new Color(0.92f, 0.84f, 0.65f, 0.55f)));
                 an.transform.localRotation = Quaternion.Euler(18, 0, 12);
+                an.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
 

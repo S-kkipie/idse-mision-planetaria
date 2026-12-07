@@ -52,7 +52,7 @@ public class MenuPrincipal : MonoBehaviour
     {
         Time.timeScale = 1f;
         AudioJuego.Musica("musica_menu");
-        fuente = UIKit.Fuente;
+        fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         CrearCanvas();
         CrearFondoEstrellado();
         panelPrincipal = CrearPanelPrincipal();
@@ -81,44 +81,21 @@ public class MenuPrincipal : MonoBehaviour
     GameObject CrearPanelPrincipal()
     {
         var p = Panel("Principal");
-        // Columna a la izquierda; la nave y la Tierra quedan a la vista a la derecha.
-        var tituloJuego = Izq(Texto(p, UIKit.Espaciar("MISIÓN", 3), 92, new Vector2(ColX + 576, 300), FontStyle.Normal, false, new Vector2(1200, 120)));
-        tituloJuego.font = UIKit.FuenteFina;
-        var titulo2 = Izq(Texto(p, UIKit.Espaciar("PLANETARIA", 3), 92, new Vector2(ColX + 576, 196), FontStyle.Normal, false, new Vector2(1200, 120)));
-        titulo2.font = UIKit.FuenteFina;
-        var raya = NuevaImagen(p.transform, "Raya", Acento);
-        raya.rectTransform.sizeDelta = new Vector2(64, 3); raya.rectTransform.anchoredPosition = new Vector2(ColX + 8, 118);
-        acentuables.Add(raya);
-        Izq(Texto(p, UIKit.Espaciar("EXPLORADORES DEL SISTEMA SOLAR", 2), 17, new Vector2(ColX + 576, 86), FontStyle.Normal, false, new Vector2(1200, 30))).color = new Color(1, 1, 1, 0.75f);
+        Texto(p, "MISIÓN PLANETARIA", 78, new Vector2(0, 300), FontStyle.Bold, true);
+        Texto(p, "Exploradores del Sistema Solar", 34, new Vector2(0, 225));
+        Texto(p, "Nave de exploración ODYSSEY-01  ·  Año 2150", 22, new Vector2(0, 175)).color = new Color(1, 1, 1, 0.6f);
 
-        float y = -10;
+        float y = 100;
         Boton(p, "NUEVA MISIÓN", y, Jugar);
-        if (EstadoMision.Progreso > 1) Boton(p, "CONTINUAR MISIÓN", y -= 58, Continuar);
-        Boton(p, "ELEGIR PLANETA", y -= 58, () => Mostrar(panelNiveles));
-        Boton(p, "HISTORIA", y -= 58, () => Mostrar(panelHistoria));
-        Boton(p, "ACCESIBILIDAD", y -= 58, () => Mostrar(panelOpciones));
-        Boton(p, "CRÉDITOS", y -= 58, () => Mostrar(panelCreditos));
-        Boton(p, "SALIR", y -= 58, Salir);
+        if (EstadoMision.Progreso > 1) Boton(p, "CONTINUAR MISIÓN", y -= 85, Continuar);
+        Boton(p, "ELEGIR PLANETA", y -= 85, () => Mostrar(panelNiveles));
+        Boton(p, "HISTORIA", y -= 85, () => Mostrar(panelHistoria));
+        Boton(p, "OPCIONES / ACCESIBILIDAD", y -= 85, () => Mostrar(panelOpciones));
+        Boton(p, "CRÉDITOS", y -= 85, () => Mostrar(panelCreditos));
+        Boton(p, "SALIR", y -= 85, Salir);
 
-        Izq(Texto(p, "ODYSSEY-01   ·   AÑO 2150", 14, new Vector2(ColX + 576, -470), FontStyle.Normal, false, new Vector2(1200, 26))).color = new Color(1, 1, 1, 0.45f);
-        var ayuda = Texto(p, "↑ ↓  ELEGIR      ENTER  ACEPTAR      ESC  VOLVER", 14, new Vector2(520, -470), FontStyle.Normal, false, new Vector2(760, 26));
-        ayuda.alignment = TextAnchor.MiddleRight; ayuda.color = new Color(1, 1, 1, 0.45f);
+        Texto(p, "Flechas + Enter para navegar  ·  Esc para volver", 20, new Vector2(0, -385)).color = new Color(1, 1, 1, 0.5f);
         return p;
-    }
-
-    const float ColX = -800f;   // borde izquierdo de la columna del menu (referencia 1920 x 1080)
-
-    static Text Izq(Text t) { t.alignment = TextAnchor.MiddleLeft; t.horizontalOverflow = HorizontalWrapMode.Overflow; return t; }
-
-    // Titulo de un panel secundario: letra fina, arriba a la izquierda.
-    Text Titulo(GameObject p, string s)
-    {
-        var t = Izq(Texto(p, UIKit.Espaciar(s, 3), 58, new Vector2(ColX + 576, 400), FontStyle.Normal, false, new Vector2(1200, 90)));
-        t.font = UIKit.FuenteFina;
-        var raya = NuevaImagen(p.transform, "Raya", Acento);
-        raya.rectTransform.sizeDelta = new Vector2(64, 3); raya.rectTransform.anchoredPosition = new Vector2(ColX + 8, 346);
-        acentuables.Add(raya);
-        return t;
     }
 
     // Selector de planeta: permite entrar directo a cualquier nivel (cada uno empieza con puntaje 100% y combustible 10).
@@ -137,16 +114,16 @@ public class MenuPrincipal : MonoBehaviour
     GameObject CrearPanelNiveles()
     {
         var p = Panel("Niveles");
-        Titulo(p, "ELEGIR PLANETA");
-        float y = 280;
+        Texto(p, "ELEGIR PLANETA", 56, new Vector2(0, 440), FontStyle.Bold, true);
+        float y = 345;
         foreach (var (escena, nombre) in Niveles)
         {
             string e = escena;
             Boton(p, nombre, y, () => CargarNivel(e));
-            y -= 58;
+            y -= 78;
         }
-        Boton(p, "PRÁCTICA · ESTACIÓN DE RECARGA", y, () => CargarNivel(EstadoMision.EscenaRecarga));
-        Boton(p, "VOLVER", -400, () => Mostrar(panelPrincipal));
+        Boton(p, "PRÁCTICA: ESTACIÓN DE RECARGA", y, () => CargarNivel(EstadoMision.EscenaRecarga));
+        Boton(p, "VOLVER", -440, () => Mostrar(panelPrincipal));
         return p;
     }
 
@@ -160,7 +137,7 @@ public class MenuPrincipal : MonoBehaviour
     GameObject CrearPanelHistoria()
     {
         var p = Panel("Historia");
-        Titulo(p, "LA MISIÓN");
+        Texto(p, "LA MISIÓN", 56, new Vector2(0, 400), FontStyle.Bold, true);
         var cuerpo = Texto(p,
             "En el año 2150 la humanidad ya puede viajar entre planetas, pero todavía no conoce bien su propio vecindario. " +
             "La organización espacial terrestre envía a la nave científica ODYSSEY-01 a recorrer el sistema solar.\n\n" +
@@ -170,7 +147,7 @@ public class MenuPrincipal : MonoBehaviour
             "Al final volverás a casa para aterrizar y entregar todo lo aprendido.\n\n" +
             "Esta misión es para todos: el juego incluye paletas para personas con daltonismo, texto grande, narración de ASTRA " +
             "y un modo lento, para que nadie se quede en tierra.",
-            25, new Vector2(ColX + 526, 0), FontStyle.Normal, false, new Vector2(1100, 600));
+            28, new Vector2(0, 20), FontStyle.Normal, false, new Vector2(1300, 600));
         cuerpo.alignment = TextAnchor.UpperLeft;
         Boton(p, "VOLVER", -400, () => Mostrar(panelPrincipal));
         return p;
@@ -179,16 +156,15 @@ public class MenuPrincipal : MonoBehaviour
     GameObject CrearPanelOpciones()
     {
         var p = Panel("Opciones");
-        Titulo(p, "ACCESIBILIDAD");
-        Izq(Texto(p, "Los cambios se guardan y se aplican en todos los niveles.", 20, new Vector2(ColX + 576, 300), FontStyle.Normal, false, new Vector2(1200, 30))).color = new Color(1, 1, 1, 0.6f);
+        Texto(p, "ACCESIBILIDAD", 56, new Vector2(0, 400), FontStyle.Bold, true);
+        Texto(p, "Los cambios se guardan y se aplican en todos los niveles.", 24, new Vector2(0, 340)).color = new Color(1, 1, 1, 0.7f);
 
-        var muestra = Texto(p, "", 20, new Vector2(ColX + 526, -100), FontStyle.Normal, false, new Vector2(1100, 120));
-        muestra.alignment = TextAnchor.UpperLeft; muestra.color = new Color(1, 1, 1, 0.7f);
+        var muestra = Texto(p, "", 24, new Vector2(0, -170), FontStyle.Normal, false, new Vector2(1300, 120));
         Button bColor = null, bTexto = null, bVoz = null, bLento = null;
-        bColor = Boton(p, "", 220, () => { Paleta = (Paleta + 1) % modosColor.Length; Refrescar(); });
-        bTexto = Boton(p, "", 162, () => { TextoGrande = !TextoGrande; Refrescar(); });
-        bVoz = Boton(p, "", 104, () => { Narracion = !Narracion; Refrescar(); });
-        bLento = Boton(p, "", 46, () => { Lento = !Lento; Refrescar(); });
+        bColor = Boton(p, "", 200, () => { Paleta = (Paleta + 1) % modosColor.Length; Refrescar(); });
+        bTexto = Boton(p, "", 115, () => { TextoGrande = !TextoGrande; Refrescar(); });
+        bVoz = Boton(p, "", 30, () => { Narracion = !Narracion; Refrescar(); });
+        bLento = Boton(p, "", -55, () => { Lento = !Lento; Refrescar(); });
 
         Boton(p, "VOLVER", -400, () => Mostrar(panelPrincipal));
 
@@ -360,17 +336,38 @@ public class MenuPrincipal : MonoBehaviour
 
     void CrearFondoEstrellado()
     {
-        // El fondo es la escena 3D (la nave en orbita). Un velo oscuro mantiene el texto legible.
-        var fondo = NuevaImagen(canvas, "Fondo", new Color(0.01f, 0.02f, 0.05f, 0.12f));
+        var fondo = NuevaImagen(canvas, "Fondo", new Color(0.02f, 0.02f, 0.06f));
         Estirar(fondo.rectTransform);
-        var abajo = NuevaImagen(fondo.transform, "Degradado", new Color(0f, 0.01f, 0.03f, 0.75f));
-        abajo.sprite = UIKit.Degradado();
-        Estirar(abajo.rectTransform);
-        abajo.rectTransform.anchorMax = new Vector2(1f, 0.4f);
-        var lado = NuevaImagen(fondo.transform, "Sombra lateral", new Color(0f, 0.008f, 0.02f, 0.86f));
-        lado.sprite = UIKit.DegradadoH();
-        Estirar(lado.rectTransform);
-        lado.rectTransform.anchorMax = new Vector2(0.62f, 1f);
+
+        var rnd = new System.Random(2150);
+        for (int i = 0; i < 160; i++)
+        {
+            var e = NuevaImagen(fondo.transform, "Estrella", Color.white);
+            float s = (float)rnd.NextDouble() * 3f + 1f;
+            e.rectTransform.sizeDelta = new Vector2(s, s);
+            e.rectTransform.anchorMin = e.rectTransform.anchorMax =
+                new Vector2((float)rnd.NextDouble(), (float)rnd.NextDouble());
+            e.gameObject.AddComponent<Parpadeo>().fase = (float)rnd.NextDouble() * 6f;
+        }
+
+        // Los ocho destinos de la mision, como una fila de planetas al pie del menu.
+        (string, Color, float)[] planetas = {
+            ("Mercurio", new Color(0.6f,0.58f,0.55f), 26), ("Venus", new Color(0.9f,0.75f,0.45f), 40),
+            ("Tierra", new Color(0.25f,0.5f,0.95f), 42), ("Marte", new Color(0.8f,0.35f,0.2f), 32),
+            ("Júpiter", new Color(0.85f,0.65f,0.45f), 90), ("Saturno", new Color(0.9f,0.8f,0.55f), 76),
+            ("Urano", new Color(0.55f,0.85f,0.85f), 56), ("Neptuno", new Color(0.25f,0.4f,0.9f), 54),
+        };
+        var circulo = CirculoSprite();
+        float x = -760;
+        foreach (var (nombre, color, tam) in planetas)
+        {
+            var pl = NuevaImagen(fondo.transform, nombre, color);
+            pl.sprite = circulo;
+            pl.rectTransform.anchorMin = pl.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            pl.rectTransform.sizeDelta = new Vector2(tam, tam) * 0.55f;
+            pl.rectTransform.anchoredPosition = new Vector2(x, 38);
+            x += 210;
+        }
     }
 
     GameObject Panel(string nombre)
@@ -405,15 +402,28 @@ public class MenuPrincipal : MonoBehaviour
 
     Button Boton(GameObject padre, string etiqueta, float y, UnityEngine.Events.UnityAction accion)
     {
-        var b = UIKit.BotonLinea(padre.transform, "Boton", etiqueta, new Vector2(ColX + 290, y), new Vector2(680, 46), accion, 22, true);
-        var t = b.transform.Find("Etiqueta").GetComponent<Text>();
-        var tb = t.gameObject.AddComponent<TamBase>(); tb.valor = 22; tb.acento = false;
-        acentuables.Add(b.transform.Find("Resalte").GetComponent<Image>());
-        textos.Add(t);
+        var img = NuevaImagen(padre.transform, "Boton", Acento);
+        acentuables.Add(img);
+        img.rectTransform.sizeDelta = new Vector2(620, 68);
+        img.rectTransform.anchoredPosition = new Vector2(0, y);
+        var b = img.gameObject.AddComponent<Button>();
+        var colores = b.colors;
+        colores.normalColor = new Color(1, 1, 1, 0.35f);
+        colores.highlightedColor = new Color(1, 1, 1, 0.75f);
+        colores.selectedColor = new Color(1, 1, 1, 0.9f);
+        colores.pressedColor = Color.white;
+        b.colors = colores;
+        b.onClick.AddListener(accion);
+
+        var t = Texto(img.transform, etiqueta, 30, Vector2.zero, FontStyle.Bold, false, new Vector2(600, 68));
+        t.name = "Etiqueta";
+        var borde = t.gameObject.AddComponent<Outline>();
+        borde.effectColor = new Color(0, 0, 0, 0.85f);
+        borde.effectDistance = new Vector2(2, -2);
         return b;
     }
 
-    static void Etiqueta(Button b, string texto) => b.transform.Find("Etiqueta").GetComponent<Text>().text = UIKit.Espaciar(texto);
+    static void Etiqueta(Button b, string texto) => b.transform.Find("Etiqueta").GetComponent<Text>().text = texto;
 
     static Image NuevaImagen(Transform padre, string nombre, Color color)
     {

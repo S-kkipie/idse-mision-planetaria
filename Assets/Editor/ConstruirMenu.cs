@@ -12,9 +12,8 @@ public static class ConstruirMenu
     [MenuItem("Mision Planetaria/Regenerar escenas y compilar")]
     public static void Ejecutar()
     {
-        ConfigurarHDRP.Asegurar();
         System.IO.Directory.CreateDirectory("Assets/Scenes");
-        var escena = ConstruirNiveles.EscenaMenu();
+        var escena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         var go = new GameObject("Menu");
         go.AddComponent<MenuPrincipal>();
         go.AddComponent<Capturador>();

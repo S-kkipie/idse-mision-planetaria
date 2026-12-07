@@ -4,11 +4,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Interfaz del nivel, minimalista y en parte diegetica (vive en el mundo, alrededor de la nave):
-//  - dos arcos holograficos rodean la nave: combustible (izquierda) e integridad (derecha);
-//  - una brujula fina arriba marca el rumbo y el siguiente objetivo;
-//  - ASTRA habla con subtitulos, sin paneles.
-// Tambien: pausa (Esc), pantalla final y accesibilidad (F1 paleta, F2 texto grande, F3 modo lento).
+// Interfaz del nivel: combustible, puntaje, choques, muestras, mensajes de ASTRA,
+// pausa (Esc) y pantalla final. Aplica las opciones de accesibilidad del menu:
+//  F1 = paleta de daltonismo, F2 = texto grande, F3 = modo lento.
 public class HUDNivel : MonoBehaviour
 {
     public NaveColisiones nave;
@@ -20,36 +18,30 @@ public class HUDNivel : MonoBehaviour
     // Por modo: muestra, combustible, obstaculo, aterrizaje, acento de la UI
     static readonly Color[,] paletas =
     {
-        { new Color(0.2f,0.85f,0.4f), new Color(1f,0.8f,0.1f),  new Color(0.55f,0.42f,0.35f), new Color(0.2f,0.85f,0.3f), new Color(0.45f,0.9f,1f) },
-        { new Color(0.15f,0.5f,1f),   new Color(1f,0.85f,0.2f), new Color(0.75f,0.4f,0.05f),  new Color(0.15f,0.5f,1f),   new Color(1f,0.85f,0.3f) },
-        { new Color(0f,0.8f,0.8f),    new Color(1f,0.35f,0.65f),new Color(0.6f,0.15f,0.15f),  new Color(0f,0.8f,0.8f),    new Color(1f,0.45f,0.7f) },
+        { new Color(0.2f,0.85f,0.4f), new Color(1f,0.8f,0.1f),  new Color(0.55f,0.42f,0.35f), new Color(0.2f,0.85f,0.3f), new Color(1f,0.55f,0.15f) },
+        { new Color(0.15f,0.5f,1f),   new Color(1f,0.85f,0.2f), new Color(0.75f,0.4f,0.05f),  new Color(0.15f,0.5f,1f),   new Color(0.2f,0.55f,1f) },
+        { new Color(0f,0.8f,0.8f),    new Color(1f,0.35f,0.65f),new Color(0.6f,0.15f,0.15f),  new Color(0f,0.8f,0.8f),    new Color(1f,0.35f,0.6f) },
         { Color.white,                Color.yellow,             Color.magenta,                 Color.cyan,                 Color.yellow },
     };
 
+    Font fuente;
+    RectTransform barraCombustible;
+    Text txtCombustible, txtPuntaje, txtMuestras, txtAstra, txtModo, txtFinTitulo, txtFinDetalle, txtProgreso;
+    RectTransform barraProgreso;
     readonly System.Collections.Generic.Dictionary<Renderer, (Color c, Texture t)> originales = new();
+    Image[] iconosChoque;
+    Image fondoAstra, rellenoBarra;
+    GameObject panelPausa, panelFin;
     readonly System.Collections.Generic.List<(Text t, int tam)> textos = new();
     readonly System.Collections.Generic.List<Graphic> acentos = new();
-    Text txtCombustible, txtPuntaje, txtVelocidad, txtAstra, txtModo, txtFinTitulo, txtFinDetalle, txtObjetivo;
-    Image arcoCombustible, arcoIntegridad, destello, marcaObjetivo;
-    Image[] rombos;
-    RectTransform[] marcasBrujula; Text[] letrasBrujula;
-    CanvasGroup grupoAstra, grupoControles, grupoTitulo, grupoHolo;
-    Transform holograma;
-    GameObject panelPausa, panelFin;
-    Rigidbody rbNave;
-    Camera cam;
-    int modo, choquesVistos;
+    int modo;
     bool textoGrande, lento, pausado;
-    float inicio;
 
     Color Acento => paletas[modo, 4];
-    static readonly Color Blanco = new Color(1f, 1f, 1f, 0.92f), Tenue = new Color(1f, 1f, 1f, 0.5f);
 
     void Start()
     {
-        rbNave = nave.GetComponent<Rigidbody>();
-        cam = Camera.main;
-        inicio = Time.unscaledTime;
+        fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         modo = EstadoMision.Paleta % modos.Length;
         textoGrande = EstadoMision.TextoGrande;
         lento = EstadoMision.Lento;
@@ -66,48 +58,51 @@ public class HUDNivel : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F3)) { lento = !lento; PlayerPrefs.SetInt("lento", lento ? 1 : 0); AplicarAccesibilidad(); nave.Decir($"ASTRA: Modo lento {(lento ? "activado" : "desactivado")}."); }
         if (Input.GetKeyDown(KeyCode.Escape) && !nave.Terminado) Pausar(!pausado);
 
-        // --- Holograma de la nave
-        float frac = nave.CombustibleInicial > 0 ? Mathf.Clamp01(nave.Combustible / nave.CombustibleInicial) : 0f;
-        bool bajo = frac < 0.25f;
-        arcoCombustible.fillAmount = Mathf.Lerp(arcoCombustible.fillAmount, frac * 0.4f, Time.unscaledDeltaTime * 8f);
-        arcoCombustible.color = bajo ? Color.Lerp(UIKit.Peligro, Acento, Mathf.PingPong(Time.time * 3f, 1f)) : Acento;
-        txtCombustible.text = $"{nave.Combustible:0.0}";
-        txtCombustible.color = bajo ? UIKit.Peligro : Blanco;
-        float entero = 1f - nave.Choques / (float)EstadoMision.ChoquesMaximos;
-        arcoIntegridad.fillAmount = Mathf.Lerp(arcoIntegridad.fillAmount, entero * 0.4f, Time.unscaledDeltaTime * 8f);
-        arcoIntegridad.color = entero <= 0.41f ? UIKit.Peligro : Blanco;
-        txtPuntaje.text = $"{nave.Puntaje:0}%";
-        txtVelocidad.text = $"{(rbNave ? rbNave.linearVelocity.magnitude : 0f):0} m/s";
-        grupoHolo.alpha = Mathf.MoveTowards(grupoHolo.alpha, nave.Terminado || pausado ? 0f : 0.9f, Time.unscaledDeltaTime * 3f);
+        float frac = nave.CombustibleInicial > 0 ? nave.Combustible / nave.CombustibleInicial : 0f;
+        barraCombustible.anchorMax = new Vector2(Mathf.Clamp01(frac), 1f);
+        rellenoBarra.color = frac < 0.25f ? Color.Lerp(Color.red, Acento, Mathf.PingPong(Time.time * 3f, 1f)) : Acento;
+        txtCombustible.text = $"COMBUSTIBLE  {nave.Combustible:0.0}";
+        txtPuntaje.text = $"PUNTAJE  {nave.Puntaje:0}%";
+        txtMuestras.text = $"MUESTRAS  {nave.Muestras}/{nave.muestrasNecesarias}";
+        barraProgreso.anchorMax = new Vector2(nave.Progreso, 1f);
+        txtProgreso.text = $"{(nave.Modo3D ? "MISIÓN" : "RECORRIDO")}  {nave.Progreso * 100f:0}%";
+        for (int i = 0; i < iconosChoque.Length; i++)
+            iconosChoque[i].color = i < nave.Choques ? new Color(0.9f, 0.15f, 0.15f) : new Color(1, 1, 1, 0.25f);
 
-        for (int i = 0; i < rombos.Length; i++)
-            rombos[i].color = i < nave.Muestras ? paletas[modo, 0] : new Color(1, 1, 1, 0.22f);
-        if (nave.Choques != choquesVistos) { choquesVistos = nave.Choques; destello.color = new Color(1f, 0.1f, 0.05f, 0.4f); }
-        if (destello.color.a > 0f) { var dc = destello.color; dc.a = Mathf.MoveTowards(dc.a, 0f, Time.unscaledDeltaTime * 0.8f); destello.color = dc; }
+        if (nave.Modo3D) ActualizarIndicador();
 
-        ActualizarBrujula();
-
-        // --- Subtitulos de ASTRA
-        string msj = nave.MensajeAstra ?? "";
-        txtAstra.text = msj.StartsWith("ASTRA: ") ? msj.Substring(7) : msj;
+        txtAstra.text = nave.MensajeAstra;
         float alfa = Mathf.Clamp01(1f - (Time.time - nave.TiempoMensaje - 7f));
-        if (nave.Terminado || msj.Length == 0) alfa = 0f;
-        grupoAstra.alpha = alfa;
-
-        float t = Time.unscaledTime - inicio;
-        grupoControles.alpha = Mathf.Clamp01(16f - t) * 0.8f;
-        grupoTitulo.alpha = Mathf.Clamp01(t * 1.2f) * Mathf.Clamp01(5.5f - t);
+        if (nave.Terminado) alfa = 0f;
+        fondoAstra.color = new Color(0, 0, 0, 0.6f * alfa);
+        txtAstra.color = new Color(1, 1, 1, alfa);
     }
 
-    void LateUpdate()
+    // ---------- Indicador de objetivo (niveles 3D) ----------
+    // Marca la muestra mas cercana (o el anillo de regreso si ya estan todas). Si esta fuera de la pantalla,
+    // una flecha en el borde indica hacia donde girar.
+    RectTransform indicador, flecha;
+    Text txtIndicador;
+    Image imgIndicador;
+    Camera cam;
+
+    void ConstruirIndicador(Transform raiz)
     {
-        if (!cam || !holograma) return;
-        // El holograma sigue a la nave y siempre mira a la camara.
-        holograma.position = nave.transform.position;
-        holograma.rotation = cam.transform.rotation;
+        cam = Camera.main;
+        imgIndicador = Caja(raiz, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(46, 46), Acento);
+        indicador = imgIndicador.rectTransform;
+        indicador.pivot = new Vector2(0.5f, 0.5f);
+        indicador.localRotation = Quaternion.Euler(0, 0, 45);
+        var hueco = Caja(indicador, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30), new Color(0, 0, 0, 0.55f));
+        hueco.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        hueco.rectTransform.anchoredPosition = Vector2.zero;
+        acentos.Add(imgIndicador);
+        var f = Caja(raiz, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 54), Acento);
+        flecha = f.rectTransform;
+        flecha.pivot = new Vector2(0.5f, 0f);
+        acentos.Add(f);
+        txtIndicador = Texto(raiz, "", 22, Vector2.zero, new Vector2(320, 30), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
     }
-
-    // ---------- Brujula y objetivo ----------
 
     Transform ObjetivoActual()
     {
@@ -121,39 +116,37 @@ public class HUDNivel : MonoBehaviour
         return mejor;
     }
 
-    const float AnchoBrujula = 380f, CampoBrujula = 70f;   // media anchura en px y medio campo en grados
-
-    void ActualizarBrujula()
+    void ActualizarIndicador()
     {
-        if (!cam) return;
-        float rumbo = cam.transform.eulerAngles.y;
-        for (int i = 0; i < marcasBrujula.Length; i++)
-        {
-            float d = Mathf.DeltaAngle(rumbo, i * 15f);
-            bool ver = Mathf.Abs(d) < CampoBrujula;
-            marcasBrujula[i].gameObject.SetActive(ver);
-            if (!ver) continue;
-            marcasBrujula[i].anchoredPosition = new Vector2(d / CampoBrujula * AnchoBrujula, 0);
-            float borde = Mathf.Clamp01((1f - Mathf.Abs(d) / CampoBrujula) * 3f);
-            var img = marcasBrujula[i].GetComponent<Image>();
-            img.color = new Color(1, 1, 1, (i % 6 == 0 ? 0.9f : 0.45f) * borde);
-            if (i % 6 == 0) letrasBrujula[i / 6].color = new Color(1, 1, 1, 0.9f * borde);
-        }
-
         var obj = nave.Terminado ? null : ObjetivoActual();
-        marcaObjetivo.gameObject.SetActive(obj);
-        txtObjetivo.gameObject.SetActive(obj);
-        if (!obj) return;
-        var hacia = obj.position - nave.transform.position;
-        float dObj = Mathf.DeltaAngle(rumbo, Mathf.Atan2(hacia.x, hacia.z) * Mathf.Rad2Deg);
-        float x = Mathf.Clamp(dObj / CampoBrujula, -1f, 1f) * AnchoBrujula;
-        marcaObjetivo.rectTransform.anchoredPosition = new Vector2(x, -14);
-        marcaObjetivo.rectTransform.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(Time.unscaledTime * 5f));
-        float altura = obj.position.y - nave.transform.position.y;
-        string vertical = altura > 6f ? "  ▲" : altura < -6f ? "  ▼" : "";
-        string izq = dObj < -CampoBrujula ? "‹  " : "", der = dObj > CampoBrujula ? "  ›" : "";
-        txtObjetivo.text = $"{izq}{(obj.CompareTag("Meta") ? "ANILLO DE REGRESO" : "MUESTRA")}   {hacia.magnitude:0} m{vertical}{der}";
-        txtObjetivo.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(x, -AnchoBrujula + 90, AnchoBrujula - 90), -34);
+        bool ver = obj && cam;
+        indicador.gameObject.SetActive(ver); flecha.gameObject.SetActive(ver); txtIndicador.gameObject.SetActive(ver);
+        if (!ver) return;
+
+        var canvas = (RectTransform)indicador.parent;
+        Vector2 tam = canvas.rect.size;
+        Vector3 sp = cam.WorldToViewportPoint(obj.position);
+        bool detras = sp.z < 0f;
+        if (detras) sp = new Vector3(1f - sp.x, 1f - sp.y, 0f);
+        Vector2 v = new Vector2(sp.x - 0.5f, sp.y - 0.5f);
+        bool enPantalla = !detras && Mathf.Abs(v.x) < 0.45f && Mathf.Abs(v.y) < 0.42f;
+        if (!enPantalla)
+        {
+            if (v.sqrMagnitude < 1e-4f) v = Vector2.down;
+            float k = Mathf.Min(0.45f / Mathf.Max(Mathf.Abs(v.x), 1e-4f), 0.40f / Mathf.Max(Mathf.Abs(v.y), 1e-4f));
+            v *= k;
+        }
+        var pos = new Vector2(v.x * tam.x, v.y * tam.y);
+        indicador.anchoredPosition = pos;
+        flecha.gameObject.SetActive(!enPantalla);
+        flecha.anchoredPosition = pos;
+        flecha.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
+        float dist = Vector3.Distance(obj.position, nave.transform.position);
+        string nombre = obj.CompareTag("Meta") ? "ANILLO DE REGRESO" : "MUESTRA";
+        txtIndicador.text = $"{nombre}  {dist:0} m";
+        txtIndicador.rectTransform.anchoredPosition = pos + new Vector2(0, pos.y > tam.y * 0.3f ? -50 : 50);
+        float pulso = 1f + 0.12f * Mathf.Sin(Time.time * 6f);
+        indicador.localScale = Vector3.one * pulso;
     }
 
     void Pausar(bool p)
@@ -167,12 +160,11 @@ public class HUDNivel : MonoBehaviour
     void MostrarFin()
     {
         panelFin.SetActive(true);
-        txtFinTitulo.text = UIKit.Espaciar(nave.Gano ? "MISIÓN CUMPLIDA" : "MISIÓN FALLIDA", 3);
-        txtFinTitulo.color = nave.Gano ? Blanco : UIKit.Peligro;
-        string msj = nave.MensajeAstra ?? "";
+        txtFinTitulo.text = nave.Gano ? "¡MISIÓN CUMPLIDA!" : "MISIÓN FALLIDA";
         txtFinDetalle.text = nave.Gano
-            ? $"MUESTRAS  {nave.Muestras}/{nave.muestrasNecesarias}      PUNTAJE  {nave.Puntaje:0}%      CHOQUES  {nave.Choques}/{EstadoMision.ChoquesMaximos}      COMBUSTIBLE SOBRANTE  {nave.Combustible:0.0}\n\n{msj}"
-            : msj;
+            ? $"Muestras: {nave.Muestras}/{nave.muestrasNecesarias}   ·   Puntaje: {nave.Puntaje:0}%   ·   Choques: {nave.Choques}/{EstadoMision.ChoquesMaximos}\n" +
+              $"Combustible sobrante para el siguiente nivel: {nave.Combustible:0.0}\n\n{nave.MensajeAstra}"
+            : nave.MensajeAstra;
         panelFin.transform.Find("Continuar").gameObject.SetActive(nave.Gano);
         StartCoroutine(Seleccionar(panelFin));
     }
@@ -189,13 +181,13 @@ public class HUDNivel : MonoBehaviour
         PlayerPrefs.Save();
         if (!pausado) Time.timeScale = lento ? 0.5f : 1f;
         foreach (var (t, tam) in textos) if (t) t.fontSize = Mathf.RoundToInt(tam * (textoGrande ? 1.3f : 1f));
-        foreach (var g in acentos) if (g) { var c = Acento; c.a = g.color.a; g.color = c; }
+        foreach (var g in acentos) if (g) g.color = Acento;
         Pintar("Muestra", paletas[modo, 0]);
         Pintar("Combustible", paletas[modo, 1]);
         Pintar("Obstaculo", paletas[modo, 2]);
         Pintar("Aterrizaje", paletas[modo, 3]);
         Pintar("Meta", paletas[modo, 3]);
-        txtModo.text = $"F1  COLOR: {modos[modo].ToUpper()}      F2  TEXTO GRANDE      F3  LENTO: {(lento ? "SÍ" : "NO")}      ESC  PAUSA";
+        txtModo.text = $"F1 Color: {modos[modo]}   F2 Texto grande   F3 Lento: {(lento ? "Sí" : "No")}   Esc Pausa";
     }
 
     // En modo Normal los obstaculos y plataformas conservan sus texturas reales;
@@ -208,15 +200,12 @@ public class HUDNivel : MonoBehaviour
             {
                 if (r is ParticleSystemRenderer) continue;
                 if (!r.sharedMaterial) continue;
-                if (r.sharedMaterial.HasProperty("_TintColor"))
+                if (!r.sharedMaterial.HasProperty("_Color"))
                 {
                     // Faros de luz (shader aditivo): siguen la paleta para que se distingan de lejos.
-                    r.material.SetColor("_TintColor", new Color(c.r * 0.8f, c.g * 0.8f, c.b * 0.8f, r.name == "Halo" ? 0.014f : r.name == "Portal" ? 0.006f : 0.028f));
+                    if (r.sharedMaterial.HasProperty("_TintColor")) r.material.SetColor("_TintColor", new Color(c.r * 0.8f, c.g * 0.8f, c.b * 0.8f, r.name == "Halo" ? 0.05f : 0.10f));
                     continue;
                 }
-                if (!r.sharedMaterial.HasProperty("_BaseColor")) continue;
-                // Las piezas metalicas (armazon del anillo, bidon) no se pintan: solo lo que emite luz.
-                if ((recolectable || tag == "Meta") && r.sharedMaterial.GetColor("_EmissiveColor").maxColorComponent < 0.01f) continue;
                 // En modo Normal no se toca lo que nunca se pinto (asi las rocas siguen compartiendo material).
                 if (modo == 0 && !recolectable && !originales.ContainsKey(r)) continue;
                 var m = r.material;
@@ -224,7 +213,7 @@ public class HUDNivel : MonoBehaviour
                 if (modo == 0 && !recolectable) { m.color = originales[r].c; m.mainTexture = originales[r].t; continue; }
                 m.color = c;
                 if (!recolectable) m.mainTexture = null;
-                if (recolectable) m.SetColor("_EmissiveColor", c.linear * 2.4f);
+                if (recolectable && m.HasProperty("_EmissionColor")) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 0.6f); }
             }
     }
 
@@ -240,146 +229,125 @@ public class HUDNivel : MonoBehaviour
         cs.matchWidthOrHeight = 0.5f;
         var raiz = cv.transform;
         if (!FindAnyObjectByType<EventSystem>()) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        Vector2 bi = Vector2.zero, bd = new Vector2(1, 0), centro = new Vector2(0.5f, 0.5f), arriba = new Vector2(0.5f, 1), abajo = new Vector2(0.5f, 0);
 
-        // Destello rojo al chocar.
-        destello = UIKit.Panel(raiz, bi, bi, Vector2.zero, Vector2.zero, new Color(1, 0, 0, 0));
-        UIKit.Estirar(destello.rectTransform);
+        // Panel de estado (arriba a la izquierda)
+        var estado = Caja(raiz, new Vector2(0, 1), new Vector2(30, -30), new Vector2(520, 250), new Color(0, 0, 0, 0.55f));
+        Texto(estado, titulo, 26, new Vector2(20, -14), new Vector2(480, 34), TextAnchor.UpperLeft, true).fontStyle = FontStyle.Bold;
+        txtCombustible = Texto(estado, "", 22, new Vector2(20, -54), new Vector2(480, 28), TextAnchor.UpperLeft);
+        var fondoBarra = Caja(estado, new Vector2(0, 1), new Vector2(20, -84), new Vector2(480, 18), new Color(1, 1, 1, 0.15f));
+        var relleno = Caja(fondoBarra, Vector2.zero, Vector2.zero, Vector2.zero, Acento);
+        barraCombustible = relleno.rectTransform;
+        barraCombustible.anchorMin = Vector2.zero; barraCombustible.anchorMax = Vector2.one;
+        barraCombustible.offsetMin = barraCombustible.offsetMax = Vector2.zero;
+        rellenoBarra = relleno;
+        txtPuntaje = Texto(estado, "", 22, new Vector2(20, -112), new Vector2(240, 28), TextAnchor.UpperLeft);
+        txtMuestras = Texto(estado, "", 22, new Vector2(270, -112), new Vector2(240, 28), TextAnchor.UpperLeft);
+        Texto(estado, "CHOQUES", 18, new Vector2(20, -154), new Vector2(120, 26), TextAnchor.UpperLeft);
+        iconosChoque = new Image[EstadoMision.ChoquesMaximos];
+        for (int i = 0; i < iconosChoque.Length; i++)
+            iconosChoque[i] = Caja(estado, new Vector2(0, 1), new Vector2(140 + i * 34, -154), new Vector2(24, 24), Color.white);
+        txtProgreso = Texto(estado, "", 18, new Vector2(20, -192), new Vector2(480, 26), TextAnchor.UpperLeft);
+        var fondoProg = Caja(estado, new Vector2(0, 1), new Vector2(20, -222), new Vector2(480, 10), new Color(1, 1, 1, 0.15f));
+        var relleno2 = Caja(fondoProg, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.6f, 0.85f, 1f));
+        barraProgreso = relleno2.rectTransform;
+        barraProgreso.anchorMin = Vector2.zero; barraProgreso.anchorMax = new Vector2(0, 1);
+        barraProgreso.offsetMin = barraProgreso.offsetMax = Vector2.zero;
 
-        // --- Brujula (arriba al centro): una linea, marcas cada 15 grados y el objetivo
-        var bru = new GameObject("Brujula", typeof(RectTransform)).GetComponent<RectTransform>();
-        bru.SetParent(raiz, false);
-        bru.anchorMin = bru.anchorMax = arriba; bru.pivot = arriba; bru.anchoredPosition = new Vector2(0, -50); bru.sizeDelta = new Vector2(AnchoBrujula * 2, 40);
-        UIKit.Panel(bru, arriba, arriba, new Vector2(0, -14), new Vector2(AnchoBrujula * 2, 1.5f), new Color(1, 1, 1, 0.28f));
-        marcasBrujula = new RectTransform[24]; letrasBrujula = new Text[4];
-        string[] puntos = { "N", "E", "S", "O" };
-        for (int i = 0; i < 24; i++)
-        {
-            bool cardinal = i % 6 == 0;
-            var m = UIKit.Panel(bru, arriba, arriba, Vector2.zero, new Vector2(1.5f, cardinal ? 14 : 7), Color.white);
-            marcasBrujula[i] = m.rectTransform;
-            if (cardinal) letrasBrujula[i / 6] = Tx(m.transform, puntos[i / 6], 15, arriba, new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(40, 20), TextAnchor.LowerCenter, Blanco, true);
-        }
-        marcaObjetivo = UIKit.Panel(bru, arriba, centro, Vector2.zero, new Vector2(16, 16), Acento, UIKit.Rombo(48));
-        acentos.Add(marcaObjetivo);
-        txtObjetivo = Tx(bru, "", 15, arriba, arriba, new Vector2(0, -34), new Vector2(420, 22), TextAnchor.UpperCenter, Blanco, true);
+        // Mensajes de ASTRA (abajo al centro)
+        fondoAstra = Caja(raiz, new Vector2(0.5f, 0), new Vector2(-650, 70), new Vector2(1300, 110), new Color(0, 0, 0, 0.6f));
+        txtAstra = Texto(fondoAstra, "", 26, new Vector2(30, -10), new Vector2(1240, 90), TextAnchor.MiddleLeft);
 
-        // --- Muestras: una fila de rombos pequenos bajo la brujula
-        int total = Mathf.Max(1, nave.muestrasNecesarias);
-        rombos = new Image[total];
-        for (int i = 0; i < total; i++)
-            rombos[i] = UIKit.Panel(raiz, arriba, centro, new Vector2((i - (total - 1) / 2f) * 24f, -124), new Vector2(13, 13), Color.white, UIKit.Rombo(48));
+        // Ayuda de controles (abajo)
+        txtModo = Texto(raiz, "", 18, new Vector2(0, 20), new Vector2(1800, 28), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0));
+        txtModo.color = new Color(1, 1, 1, 0.6f);
+        if (nave.Modo3D) ConstruirIndicador(raiz);
+        var ctrl = Texto(raiz, nave.Modo3D ? "W / S: nariz arriba / abajo     A / D: girar     Space: turbo     Shift: frenar     Clic derecho o Q / E: cámara     Anillos azules: impulso"
+                             : nave.ModoFlappy ? "Space / W: subir     S / ↓: bajar" : "Space / W: propulsor     A / D: girar", 20, new Vector2(-30, -30), new Vector2(1400, 30), TextAnchor.UpperRight, false, new Vector2(1, 1));
+        ctrl.color = new Color(1, 1, 1, 0.7f);
 
-        // --- Nombre del planeta: aparece al empezar y se desvanece
-        string[] partes = titulo.Split('·');
-        var tit = new GameObject("Titulo", typeof(RectTransform), typeof(CanvasGroup));
-        tit.transform.SetParent(raiz, false);
-        ((RectTransform)tit.transform).anchorMin = ((RectTransform)tit.transform).anchorMax = new Vector2(0.5f, 0.7f);
-        grupoTitulo = tit.GetComponent<CanvasGroup>(); grupoTitulo.alpha = 0f;
-        var grande = Tx(tit.transform, UIKit.Espaciar((partes.Length > 1 ? partes[1] : partes[0]).Trim(), 3), 84, centro, centro, new Vector2(0, 20), new Vector2(1600, 110), TextAnchor.MiddleCenter, Blanco);
-        grande.font = UIKit.FuenteFina;
-        acentos.Add(UIKit.Panel(tit.transform, centro, centro, new Vector2(0, -42), new Vector2(120, 2), Acento));
-        Tx(tit.transform, UIKit.Espaciar($"{partes[0].Trim()}   ·   GRAVEDAD {Physics.gravity.magnitude:0.0} m/s²", 1), 17, centro, centro, new Vector2(0, -66), new Vector2(1200, 26), TextAnchor.MiddleCenter, Tenue, true);
-
-        // --- Subtitulos de ASTRA (abajo al centro, sin panel: solo un sombreado suave)
-        var sub = UIKit.Panel(raiz, bi, bi, Vector2.zero, Vector2.zero, new Color(0, 0, 0, 0.55f), UIKit.Degradado());
-        sub.rectTransform.anchorMin = Vector2.zero; sub.rectTransform.anchorMax = new Vector2(1, 0.24f);
-        sub.rectTransform.offsetMin = sub.rectTransform.offsetMax = Vector2.zero;
-        grupoAstra = sub.gameObject.AddComponent<CanvasGroup>();
-        Tx(sub.transform, UIKit.Espaciar("ASTRA", 2), 13, abajo, abajo, new Vector2(0, 152), new Vector2(300, 18), TextAnchor.MiddleCenter, Acento, true, true);
-        txtAstra = Tx(sub.transform, "", 23, abajo, abajo, new Vector2(0, 70), new Vector2(1050, 74), TextAnchor.UpperCenter, Blanco);
-        txtAstra.resizeTextForBestFit = true; txtAstra.resizeTextMinSize = 16; txtAstra.resizeTextMaxSize = 23;
-        txtAstra.verticalOverflow = VerticalWrapMode.Truncate;
-
-        // --- Ayudas pequenas en las esquinas de abajo
-        var ctrl = Tx(raiz, "W S  NARIZ      A D  GIRAR      ESPACIO  TURBO      SHIFT  FRENAR      Q E  CÁMARA", 13, bi, bi, new Vector2(40, 30), new Vector2(900, 20), TextAnchor.LowerLeft, Tenue, true);
-        grupoControles = ctrl.gameObject.AddComponent<CanvasGroup>();
-        txtModo = Tx(raiz, "", 13, bd, bd, new Vector2(-40, 30), new Vector2(900, 20), TextAnchor.LowerRight, new Color(1, 1, 1, 0.38f), true);
-
-        ConstruirHolograma();
-
-        // --- Pausa
+        // Pausa
         panelPausa = Pantalla(raiz, "Pausa");
-        Tx(panelPausa.transform, UIKit.Espaciar("PAUSA", 3), 64, centro, centro, new Vector2(0, 230), new Vector2(900, 90), TextAnchor.MiddleCenter, Blanco).font = UIKit.FuenteFina;
-        acentos.Add(UIKit.Panel(panelPausa.transform, centro, centro, new Vector2(0, 176), new Vector2(120, 2), Acento));
-        Tx(panelPausa.transform, "W / S  nariz arriba y abajo     ·     A / D  girar     ·     ESPACIO  turbo     ·     SHIFT  frenar     ·     Q / E o clic derecho  cámara\nLos anillos azules dan impulso gratis", 16,
-           centro, centro, new Vector2(0, 124), new Vector2(1300, 50), TextAnchor.MiddleCenter, Tenue);
-        Boton(panelPausa.transform, "Continuar", "CONTINUAR", 30, () => Pausar(false));
-        Boton(panelPausa.transform, "Reintentar", "REINICIAR NIVEL", -40, () => { Time.timeScale = 1f; nave.Reintentar(); });
-        Boton(panelPausa.transform, "Menu", "MENÚ PRINCIPAL", -110, IrAlMenu);
+        Texto(panelPausa.transform, "PAUSA", 64, new Vector2(0, 200), new Vector2(800, 90), TextAnchor.MiddleCenter, true, new Vector2(0.5f, 0.5f)).fontStyle = FontStyle.Bold;
+        Boton(panelPausa.transform, "Continuar", "CONTINUAR", 40, () => Pausar(false));
+        Boton(panelPausa.transform, "Reintentar", "REINICIAR NIVEL", -50, () => { Time.timeScale = 1f; nave.Reintentar(); });
+        Boton(panelPausa.transform, "Menu", "MENÚ PRINCIPAL", -140, IrAlMenu);
         panelPausa.SetActive(false);
 
-        // --- Fin del nivel
+        // Fin del nivel
         panelFin = Pantalla(raiz, "Fin");
-        txtFinTitulo = Tx(panelFin.transform, "", 64, centro, centro, new Vector2(0, 250), new Vector2(1500, 90), TextAnchor.MiddleCenter, Blanco);
-        txtFinTitulo.font = UIKit.FuenteFina;
-        acentos.Add(UIKit.Panel(panelFin.transform, centro, centro, new Vector2(0, 196), new Vector2(120, 2), Acento));
-        txtFinDetalle = Tx(panelFin.transform, "", 20, centro, centro, new Vector2(0, 100), new Vector2(1300, 150), TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.8f));
-        Boton(panelFin.transform, "Continuar", string.IsNullOrEmpty(nave.siguienteEscena) ? "VOLVER AL MENÚ" : "VOLVER A LA BASE ORBITAL", -40, () => nave.Continuar());
-        Boton(panelFin.transform, "Reintentar", "REINTENTAR", -110, () => nave.Reintentar());
-        Boton(panelFin.transform, "Menu", "MENÚ PRINCIPAL", -180, IrAlMenu);
+        txtFinTitulo = Texto(panelFin.transform, "", 72, new Vector2(0, 260), new Vector2(1400, 100), TextAnchor.MiddleCenter, true, new Vector2(0.5f, 0.5f));
+        txtFinTitulo.fontStyle = FontStyle.Bold;
+        txtFinDetalle = Texto(panelFin.transform, "", 28, new Vector2(0, 110), new Vector2(1400, 200), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
+        Boton(panelFin.transform, "Continuar", string.IsNullOrEmpty(nave.siguienteEscena) ? "VOLVER AL MENÚ" : "VOLVER A LA BASE ORBITAL", -60, () => nave.Continuar());
+        Boton(panelFin.transform, "Reintentar", "REINTENTAR", -150, () => nave.Reintentar());
+        Boton(panelFin.transform, "Menu", "MENÚ PRINCIPAL", -240, IrAlMenu);
         panelFin.SetActive(false);
-    }
-
-    // Holograma en el mundo: dos arcos finos alrededor de la nave, como parentesis.
-    // Izquierda = combustible, derecha = integridad del casco. Debajo, la velocidad.
-    void ConstruirHolograma()
-    {
-        var go = new GameObject("Holograma de la nave", typeof(Canvas), typeof(CanvasGroup));
-        holograma = go.transform;
-        go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
-        ((RectTransform)holograma).sizeDelta = new Vector2(1000, 1000);
-        holograma.localScale = Vector3.one * 0.0105f;
-        grupoHolo = go.GetComponent<CanvasGroup>(); grupoHolo.alpha = 0f;
-        Vector2 centro = new Vector2(0.5f, 0.5f);
-        var anillo = UIKit.Anillo(512, 5f);
-
-        Image Arco(bool izquierda, Color color)
-        {
-            var img = UIKit.Panel(holograma, centro, centro, Vector2.zero, new Vector2(620, 620), color, anillo);
-            img.type = Image.Type.Filled; img.fillMethod = Image.FillMethod.Radial360;
-            img.fillOrigin = (int)Image.Origin360.Bottom; img.fillClockwise = izquierda;
-            img.fillAmount = 0.4f;
-            img.rectTransform.localRotation = Quaternion.Euler(0, 0, izquierda ? -18f : 18f);
-            return img;
-        }
-        Arco(true, new Color(1, 1, 1, 0.13f));
-        Arco(false, new Color(1, 1, 1, 0.13f));
-        arcoCombustible = Arco(true, Acento);
-        arcoIntegridad = Arco(false, Blanco);
-
-        // Rotulos en los extremos de abajo de cada arco y velocidad bajo la nave.
-        Tx(holograma, UIKit.Espaciar("COMBUSTIBLE", 1), 15, centro, new Vector2(1, 0.5f), new Vector2(-150, -318), new Vector2(240, 20), TextAnchor.MiddleRight, Tenue, true);
-        txtCombustible = Tx(holograma, "", 34, centro, new Vector2(1, 0.5f), new Vector2(-150, -288), new Vector2(240, 40), TextAnchor.MiddleRight, Blanco);
-        Tx(holograma, UIKit.Espaciar("INTEGRIDAD", 1), 15, centro, new Vector2(0, 0.5f), new Vector2(150, -318), new Vector2(240, 20), TextAnchor.MiddleLeft, Tenue, true);
-        txtPuntaje = Tx(holograma, "", 34, centro, new Vector2(0, 0.5f), new Vector2(150, -288), new Vector2(240, 40), TextAnchor.MiddleLeft, Blanco);
-        txtVelocidad = Tx(holograma, "", 18, centro, centro, new Vector2(0, -306), new Vector2(200, 24), TextAnchor.MiddleCenter, Tenue, true);
-        foreach (var t in holograma.GetComponentsInChildren<Text>()) { var s = t.GetComponent<Shadow>(); if (s) s.enabled = false; }
     }
 
     void IrAlMenu() { Time.timeScale = 1f; SceneManager.LoadScene("Menu"); }
 
     GameObject Pantalla(Transform padre, string nombre)
     {
-        var img = UIKit.Panel(padre, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.004f, 0.008f, 0.02f, 0.86f));
+        var img = Caja(padre, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.01f, 0.01f, 0.05f, 0.85f));
         img.name = nombre;
-        UIKit.Estirar(img.rectTransform);
+        var rt = img.rectTransform;
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
         img.raycastTarget = true;
         return img.gameObject;
     }
 
-    // Texto que se registra para "texto grande" (F2) y, si es acento, para la paleta de color (F1).
-    Text Tx(Transform padre, string s, int tam, Vector2 ancla, Vector2 pivote, Vector2 pos, Vector2 caja, TextAnchor alin, Color color, bool negrita = false, bool acento = false)
+    Image Caja(Transform padre, Vector2 ancla, Vector2 pos, Vector2 tam, Color color)
     {
-        var t = UIKit.Texto(padre, s, tam, ancla, pivote, pos, caja, alin, color, negrita);
+        var go = new GameObject("Caja", typeof(RectTransform), typeof(Image));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(padre, false);
+        rt.anchorMin = rt.anchorMax = ancla;
+        rt.pivot = new Vector2(ancla.x == 1 ? 1 : 0, ancla.y == 1 ? 1 : 0);
+        rt.anchoredPosition = pos; rt.sizeDelta = tam;
+        var img = go.GetComponent<Image>();
+        img.color = color; img.raycastTarget = false;
+        return img;
+    }
+
+    Image Caja(Image padre, Vector2 a, Vector2 p, Vector2 t, Color c) => Caja(padre.transform, a, p, t, c);
+
+    Text Texto(Transform padre, string s, int tam, Vector2 pos, Vector2 caja, TextAnchor alin, bool acento = false, Vector2? ancla = null)
+    {
+        var go = new GameObject("Texto", typeof(RectTransform), typeof(Text), typeof(Outline));
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(padre, false);
+        var a = ancla ?? new Vector2(0, 1);
+        rt.anchorMin = rt.anchorMax = a;
+        rt.pivot = a.x == 0.5f && a.y == 0.5f ? new Vector2(0.5f, 0.5f) : new Vector2(a.x, a.y == 0 ? 0 : 1);
+        if (a == new Vector2(0.5f, 0)) rt.pivot = new Vector2(0.5f, 0);
+        rt.anchoredPosition = pos; rt.sizeDelta = caja;
+        var t = go.GetComponent<Text>();
+        t.font = fuente; t.text = s; t.fontSize = tam; t.alignment = alin; t.color = Color.white;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
+        go.GetComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
         textos.Add((t, tam));
         if (acento) acentos.Add(t);
         return t;
     }
 
+    Text Texto(Image padre, string s, int tam, Vector2 pos, Vector2 caja, TextAnchor alin, bool acento = false, Vector2? ancla = null)
+        => Texto(padre.transform, s, tam, pos, caja, alin, acento, ancla);
+
     void Boton(Transform padre, string nombre, string etiqueta, float y, UnityEngine.Events.UnityAction accion)
     {
-        var b = UIKit.BotonLinea(padre, nombre, etiqueta, new Vector2(0, y), new Vector2(460, 54), accion);
-        textos.Add((b.GetComponentInChildren<Text>(), 20));
+        var img = Caja(padre, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 70), Acento);
+        img.name = nombre;
+        img.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+        img.rectTransform.anchoredPosition = new Vector2(0, y);
+        img.raycastTarget = true;
+        acentos.Add(img);
+        var b = img.gameObject.AddComponent<Button>();
+        var c = b.colors;
+        c.normalColor = new Color(1, 1, 1, 0.35f); c.highlightedColor = new Color(1, 1, 1, 0.75f);
+        c.selectedColor = new Color(1, 1, 1, 0.9f); c.pressedColor = Color.white; c.disabledColor = c.normalColor;
+        b.colors = c;
+        b.onClick.AddListener(accion);
+        var t = Texto(img.transform, etiqueta, 30, Vector2.zero, new Vector2(560, 70), TextAnchor.MiddleCenter, false, new Vector2(0.5f, 0.5f));
+        t.fontStyle = FontStyle.Bold;
     }
 }
