@@ -21,7 +21,7 @@ public class BaseOrbital : MonoBehaviour
 
     void Start()
     {
-        fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        fuente = UIKit.Fuente;
         Time.timeScale = EstadoMision.Lento ? 0.5f : 1f;
         control = nave.GetComponent<NaveControl>();
         portales = FindObjectsByType<PortalPlaneta>(FindObjectsSortMode.None);
@@ -127,19 +127,20 @@ public class BaseOrbital : MonoBehaviour
             etiquetas[i].fontStyle = FontStyle.Bold;
         }
 
-        var panel = Caja(cv.transform, new Vector2(0, 1), new Vector2(30, -30), new Vector2(620, 120));
-        var titulo = Texto(panel.transform, "BASE ORBITAL ODYSSEY", (int)(30 * k), new Vector2(0, 1), new Vector2(20, -14), new Vector2(580, 40), TextAnchor.UpperLeft);
-        titulo.color = new Color(1f, 0.55f, 0.1f); titulo.fontStyle = FontStyle.Bold;
+        var panel = Caja(cv.transform, new Vector2(0, 1), new Vector2(36, -32), new Vector2(640, 116));
+        var titulo = Texto(panel.transform, "BASE ORBITAL ODYSSEY", (int)(24 * k), new Vector2(0, 1), new Vector2(20, -14), new Vector2(1000, 40), TextAnchor.UpperLeft);
+        titulo.horizontalOverflow = HorizontalWrapMode.Overflow;
+        titulo.text = UIKit.Espaciar("BASE ORBITAL ODYSSEY", 2); titulo.font = UIKit.FuenteFina; titulo.color = new Color(1, 1, 1, 0.92f);
         int hechos = Mathf.Clamp(EstadoMision.Progreso - 1, 0, portales.Length);
         txtEstado = Texto(panel.transform, $"PLANETAS  {hechos}/{portales.Length}      PUNTAJE  {EstadoMision.Puntaje:0}%      RESERVA  {EstadoMision.CombustibleAcumulado:0.0}",
-                          (int)(22 * k), new Vector2(0, 1), new Vector2(20, -66), new Vector2(590, 34), TextAnchor.UpperLeft);
+                          (int)(16 * k), new Vector2(0, 1), new Vector2(20, -66), new Vector2(590, 34), TextAnchor.UpperLeft);
 
-        var fondoAstra = Caja(cv.transform, new Vector2(0.5f, 0), new Vector2(0, 60), new Vector2(1300, 100));
+        var fondoAstra = Caja(cv.transform, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1100, 96));
         fondoAstra.rectTransform.pivot = new Vector2(0.5f, 0);
-        txtAstra = Texto(fondoAstra.transform, "", (int)(26 * k), new Vector2(0, 1), new Vector2(30, -10), new Vector2(1240, 80), TextAnchor.MiddleLeft);
+        txtAstra = Texto(fondoAstra.transform, "", (int)(26 * k), new Vector2(0, 1), new Vector2(30, -8), new Vector2(1040, 80), TextAnchor.MiddleCenter);
 
-        var ayuda = Texto(cv.transform, "W / S: nariz     A / D: girar     Space: turbo     Shift: frenar     Clic derecho o Q / E: cámara     Esc: menú",
-                          (int)(20 * k), new Vector2(1, 1), new Vector2(-30, -30), new Vector2(1200, 30), TextAnchor.UpperRight);
+        var ayuda = Texto(cv.transform, "W / S  nariz    ·    A / D  girar    ·    ESPACIO  turbo    ·    SHIFT  frenar    ·    Q / E  cámara    ·    ESC  menú",
+                          (int)(13 * k), new Vector2(1, 1), new Vector2(-36, -36), new Vector2(1200, 30), TextAnchor.UpperRight);
         ayuda.rectTransform.pivot = new Vector2(1, 1);
         ayuda.color = new Color(1, 1, 1, 0.7f);
     }
@@ -152,13 +153,13 @@ public class BaseOrbital : MonoBehaviour
         rt.anchorMin = rt.anchorMax = ancla; rt.pivot = new Vector2(0, ancla.y);
         rt.anchoredPosition = pos; rt.sizeDelta = tam;
         var img = go.GetComponent<Image>();
-        img.color = new Color(0, 0, 0, 0.55f); img.raycastTarget = false;
+        img.color = Color.clear; img.raycastTarget = false;   // sin cajas: solo texto sobre la escena
         return img;
     }
 
     Text Texto(Transform padre, string s, int tam, Vector2 ancla, Vector2 pos, Vector2 caja, TextAnchor alineacion)
     {
-        var go = new GameObject("Texto", typeof(RectTransform), typeof(Text), typeof(Outline));
+        var go = new GameObject("Texto", typeof(RectTransform), typeof(Text), typeof(Shadow));
         var rt = (RectTransform)go.transform;
         rt.SetParent(padre, false);
         rt.anchorMin = rt.anchorMax = ancla; rt.pivot = new Vector2(0, 1);
@@ -166,7 +167,7 @@ public class BaseOrbital : MonoBehaviour
         var t = go.GetComponent<Text>();
         t.font = fuente; t.text = s; t.fontSize = tam; t.color = Color.white; t.alignment = alineacion;
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
-        go.GetComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+        go.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.75f);
         return t;
     }
 }

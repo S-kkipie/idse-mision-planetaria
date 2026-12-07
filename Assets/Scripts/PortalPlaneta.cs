@@ -19,7 +19,7 @@ public class PortalPlaneta : MonoBehaviour
             if (r.name != "Segmento" && r.name != "Portal") continue;
             if (r.name == "Portal") { r.enabled = false; continue; }
             r.material.color = new Color(0.16f, 0.16f, 0.18f);
-            r.material.SetColor("_EmissionColor", new Color(0.12f, 0.02f, 0.02f));
+            r.material.SetColor("_EmissiveColor", new Color(0.12f, 0.02f, 0.02f));
         }
     }
 

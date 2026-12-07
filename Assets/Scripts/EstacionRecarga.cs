@@ -29,7 +29,7 @@ public class EstacionRecarga : MonoBehaviour
 
     void Start()
     {
-        fuente = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        fuente = UIKit.Fuente;
         xInicio = nave.position.x;
         control = nave.GetComponent<NaveControl>();
         Time.timeScale = EstadoMision.Lento ? 0.5f : 1f;
@@ -106,17 +106,17 @@ public class EstacionRecarga : MonoBehaviour
 
         var panel = Caja(cv.transform, new Vector2(0, 1), new Vector2(30, -30), new Vector2(600, 170), new Color(0, 0, 0, 0.55f));
         var titulo = Texto(panel.transform, "ESTACIÓN DE RECARGA", (int)(28 * k), new Vector2(20, -14), new Vector2(560, 36));
-        titulo.color = new Color(1f, 0.8f, 0.1f); titulo.fontStyle = FontStyle.Bold;
+        titulo.text = UIKit.Espaciar("ESTACIÓN DE RECARGA", 2); titulo.font = UIKit.FuenteFina; titulo.color = new Color(1, 1, 1, 0.92f);
         txtCombustible = Texto(panel.transform, "", (int)(24 * k), new Vector2(20, -58), new Vector2(560, 30));
         txtDistancia = Texto(panel.transform, "", (int)(22 * k), new Vector2(20, -96), new Vector2(560, 30));
-        var fondo = Caja(panel.transform, new Vector2(0, 1), new Vector2(20, -136), new Vector2(560, 16), new Color(1, 1, 1, 0.15f));
+        var fondo = Caja(panel.transform, new Vector2(0, 1), new Vector2(20, -136), new Vector2(560, 3), new Color(1, 1, 1, 0.2f));
         var relleno = Caja(fondo.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Color(1f, 0.8f, 0.1f));
         barra = relleno.rectTransform;
         barra.anchorMin = Vector2.zero; barra.anchorMax = new Vector2(0, 1);
         barra.offsetMin = barra.offsetMax = Vector2.zero;
 
-        var fondoAstra = Caja(cv.transform, new Vector2(0.5f, 0), new Vector2(-650, 60), new Vector2(1300, 100), new Color(0, 0, 0, 0.6f));
-        txtAstra = Texto(fondoAstra.transform, "", (int)(26 * k), new Vector2(30, -10), new Vector2(1240, 80));
+        var fondoAstra = Caja(cv.transform, new Vector2(0.5f, 0), new Vector2(-550, 40), new Vector2(1100, 96), new Color(0, 0, 0, 0.6f));
+        txtAstra = Texto(fondoAstra.transform, "", (int)(24 * k), new Vector2(30, -8), new Vector2(1040, 80));
         txtAstra.alignment = TextAnchor.MiddleLeft;
 
         var ayuda = Texto(cv.transform, En3D ? "W / S: nariz     A / D: girar     Space: turbo gratis     Clic derecho o Q / E: cámara" : "Space / W: subir     S / ↓: bajar", (int)(20 * k), new Vector2(-30, -30), new Vector2(1100, 30));
@@ -133,13 +133,13 @@ public class EstacionRecarga : MonoBehaviour
         rt.pivot = new Vector2(ancla.x == 1 ? 1 : (ancla.x == 0.5f ? 0 : 0), ancla.y == 1 ? 1 : 0);
         rt.anchoredPosition = pos; rt.sizeDelta = tam;
         var img = go.GetComponent<Image>();
-        img.color = color; img.raycastTarget = false;
+        img.color = color.r + color.g + color.b < 0.1f ? Color.clear : color; img.raycastTarget = false;   // sin cajas oscuras
         return img;
     }
 
     Text Texto(Transform padre, string s, int tam, Vector2 pos, Vector2 caja)
     {
-        var go = new GameObject("Texto", typeof(RectTransform), typeof(Text), typeof(Outline));
+        var go = new GameObject("Texto", typeof(RectTransform), typeof(Text), typeof(Shadow));
         var rt = (RectTransform)go.transform;
         rt.SetParent(padre, false);
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
@@ -148,7 +148,7 @@ public class EstacionRecarga : MonoBehaviour
         t.font = fuente; t.text = s; t.fontSize = tam; t.color = Color.white;
         t.alignment = TextAnchor.UpperLeft;
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
-        go.GetComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+        go.GetComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.75f);
         return t;
     }
 }
