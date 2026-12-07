@@ -258,125 +258,189 @@ public static class ConstruirNiveles
     }
 
     // =====================================================================
-    // NIVEL 1 · MERCURIO (3D, tutorial: solo obstaculos estaticos)
+    // NIVEL 1 · MERCURIO (2.5D, vista lateral: despegar, recoger muestras y aterrizar. Solo obstaculos fijos)
     // =====================================================================
     static void Mercurio()
     {
-        var c = Nuevo(88, new Vector3(24, -35, 0));
-        var basePos = new Vector3(66, 0, -152);
-        var crateres = new (float x, float z, float r)[] { (-100, -40, 46), (20, 20, 60), (-70, 150, 40), (120, 70, 44), (150, -90, 34), (-170, 70, 34), (-20, -110, 26) };
-        Func<float, float, float> suelo = (x, z) =>
+        var c = Nuevo(88, new Vector3(35, -30, 0));
+        const float largo = 130f;
+        var mSuelo = Kit.Tex("Suelo_Mercurio", "moon_01", new Color(0.82f, 0.8f, 0.78f), Vector2.one, 0.05f);
+        var roca = Kit.Tex("Roca_Mercurio", "moon_rock_01", new Color(0.95f, 0.85f, 0.78f), Vector2.one);
+        var metal = Kit.Tex("Metal_Base", "metal_plate", new Color(0.8f, 0.82f, 0.88f), new Vector2(3, 2), 0.5f);
+
+        // Cielo sin atmosfera: estrellas y un Sol enorme (desde Mercurio se ve casi tres veces mas grande).
+        Kit.Estrellas(c.fondo, 320, false, 88);
+        var sol = Kit.Pieza(PrimitiveType.Sphere, "Sol gigante", c.fondo, new Vector3(250, 150, 900), Vector3.one * 240, Kit.Unlit("Sol", new Color(1f, 0.95f, 0.75f)));
+        sol.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var corona = Kit.Pieza(PrimitiveType.Sphere, "Corona solar", c.fondo, new Vector3(250, 150, 905), Vector3.one * 360, Kit.Aditivo("Corona", new Color(1f, 0.8f, 0.45f, 0.12f)));
+        corona.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        // Terreno: el carril de vuelo (z = 0) es llano; detras hay crateres y sierras que dan profundidad.
+        var origen = new Vector3(65, 0, 60);
+        var crateresFondo = new (float x, float z, float r)[] { (15, 46, 20), (72, 70, 30), (118, 44, 17), (160, 90, 34), (-25, 85, 26), (100, 120, 28) };
+        var crateresCarril = new[] { 34f, 114f };
+        Func<float, float, float> suelo = (lx, lz) =>
         {
-            float r = Mathf.Sqrt(x * x + z * z);
-            float h = 8f + 20f * Mathf.Pow(Kit.Fbm(x, z, 0.008f, 4, 1f), 1.4f);
-            foreach (var k in crateres)
+            float x = lx + origen.x, z = lz + origen.z;
+            float lejos = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(9, 42, z));
+            float h = lejos * (3f + 20f * Mathf.Pow(Kit.Fbm(x, z, 0.012f, 4, 1f), 1.4f)) + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(95, 200, z)) * 60f;
+            foreach (var k in crateresFondo)
             {
                 float d = new Vector2(x - k.x, z - k.z).magnitude / k.r;
                 if (d > 1.6f) continue;
-                h -= k.r * 0.22f * Mathf.Clamp01(1f - d * d);                       // cuenco
-                h += k.r * 0.14f * Mathf.Exp(-Mathf.Pow((d - 1f) / 0.16f, 2f));    // borde levantado
+                h -= k.r * 0.22f * Mathf.Clamp01(1f - d * d) * lejos;
+                h += k.r * 0.14f * Mathf.Exp(-Mathf.Pow((d - 1f) / 0.16f, 2f)) * lejos;
             }
-            h += Mathf.SmoothStep(0, 1, Mathf.InverseLerp(215, 340, r)) * 80f;      // sierras que cierran el mapa
-            float db = new Vector2(x - basePos.x, z - basePos.z).magnitude;
-            return Mathf.Lerp(10f, h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(30, 58, db))); // explanada de la base
+            foreach (float cx in crateresCarril)   // crateres de impacto en el propio carril
+            {
+                float d = new Vector2(x - cx, z).magnitude / 6f;
+                if (d < 1f) h -= 2.4f * (1f - d * d);
+            }
+            return h;
         };
-        var mSuelo = Kit.Tex("Suelo_Mercurio", "moon_01", new Color(0.82f, 0.8f, 0.78f), Vector2.one, 0.05f);
-        var roca = Kit.Tex("Roca_Mercurio", "moon_rock_01", new Color(0.95f, 0.85f, 0.78f), Vector2.one);
+        var terreno = Kit.Grupo("Terreno", c.nivel); terreno.localPosition = origen;
+        Kit.Terreno("Terreno_Mercurio", terreno, 430, 150, suelo, mSuelo, 20f, "ColisionSegura");
+        float Alto(float x, float z) => suelo(x - origen.x, z - origen.z);
 
-        Kit.Estrellas(c.fondo, 460, true, 88);
-        DiscoSol(c, 1700, 500); // desde Mercurio el Sol se ve casi tres veces mas grande que desde la Tierra
-        Kit.Terreno("Terreno_Mercurio", c.nivel, 860, 150, suelo, mSuelo, 20f);
-        var m = Trazar(0, true, suelo, new[] { 14f, 20f, 13f }, 20f, 26f);
-        m.extras.Add(basePos); m.extras.Add(basePos + new Vector3(-28, 0, 16));
-        PonerObjetivos(c, m);
-        PonerImpulsos(c, m, suelo);
-        // Base cientifica y rover presurizado (modelos NASA).
-        Kit.Modelo("lunar_habitat", "Base científica", c.nivel, new Vector3(basePos.x, 10f + 2.6f, basePos.z), 200, 1f);
-        Kit.Modelo("pressurized_rover", "Rover presurizado", c.nivel, new Vector3(basePos.x - 28, 10f + 2.6f, basePos.z + 16), 40, 1.3f);
-        Esparcir(c, m, 50, 215, suelo, roca, 4, 12);
-        Agujas(c, m, suelo, roca, 26, 42);
+        // Limites invisibles del nivel.
+        foreach (var (nombre, pos, tam) in new[] { ("Limite izquierdo", new Vector3(-14, 25, 0), new Vector3(2, 60, 10)),
+                                                   ("Limite derecho", new Vector3(largo + 16, 25, 0), new Vector3(2, 60, 10)),
+                                                   ("Techo", new Vector3(largo / 2f, 46, 0), new Vector3(largo + 40, 2, 10)) })
+            Kit.Solido(PrimitiveType.Cube, nombre, c.nivel, pos, tam, metal, "ColisionSegura").GetComponent<Renderer>().enabled = false;
 
-        Jugador(c, ModoNave.Libre3D, m.inicio, m.yaw, 1, "Mercurio", 3, "Nivel2_Venus", new[]
+        // Plataformas de despegue y de llegada.
+        Kit.Solido(PrimitiveType.Cube, "Plataforma de despegue", c.nivel, new Vector3(0, 0.5f, 0), new Vector3(7, 1, 7), metal, "ColisionSegura");
+        Kit.Solido(PrimitiveType.Cube, "Plataforma de llegada", c.nivel, new Vector3(largo, 0.5f, 0), new Vector3(9, 1, 7),
+                   Kit.Emisivo("Plataforma_Llegada", new Color(0.2f, 0.85f, 0.3f), 0.5f), "Aterrizaje");
+        foreach (float dx in new[] { -5.2f, 5.2f })
+            Kit.Pieza(PrimitiveType.Cylinder, "Baliza de llegada", c.nivel, new Vector3(largo + dx, 2.2f, 3.2f), new Vector3(0.3f, 2.2f, 0.3f), metal);
+
+        // Obstaculos: todos fijos (rubrica: los obstaculos en movimiento empiezan en los niveles superiores).
+        Kit.Roca("Pilar de roca", c.obs, new Vector3(16, 5f, 0), new Vector3(4.5f, 10.5f, 6), roca, "Obstaculo", 0, new Vector3(0, 30, 4));
+        foreach (float cx in crateresCarril)
+        {
+            Kit.Roca("Borde del cráter", c.obs, new Vector3(cx - 6.6f, 0.9f, 0), new Vector3(4, 3.6f, 6), roca, "Obstaculo", 1, new Vector3(0, 80, 0));
+            Kit.Roca("Borde del cráter", c.obs, new Vector3(cx + 6.6f, 0.9f, 0), new Vector3(4, 3.6f, 6), roca, "Obstaculo", 2, new Vector3(0, 200, 0));
+        }
+        Kit.Roca("Roca baja", c.obs, new Vector3(56, 3f, 0), new Vector3(8, 6.5f, 6), roca, "Obstaculo", 2, new Vector3(0, 140, 0));
+        Kit.Roca("Roca redonda", c.obs, new Vector3(74, 4.5f, 0), new Vector3(9, 10, 7), roca, "Obstaculo", 1, new Vector3(0, 250, 0));
+        Kit.Roca("Aguja alta", c.obs, new Vector3(90, 8.5f, 0), new Vector3(4.5f, 18, 6), roca, "Obstaculo", 0, new Vector3(0, 100, -7));
+        Kit.Roca("Peñasco", c.obs, new Vector3(104, 3.5f, 0), new Vector3(6, 8, 6), roca, "Obstaculo", 2, new Vector3(0, 20, 5));
+
+        var muestras = new[] { new Vector3(25, 3.2f, 0), new Vector3(56, 10.5f, 0), new Vector3(104, 12f, 0) };
+        var combustibles = new[] { new Vector3(42, 12, 0), new Vector3(82, 16, 0) };
+        for (int i = 0; i < muestras.Length; i++) Kit.Muestra(c.items, $"Muestra {i + 1}", muestras[i], false);
+        for (int i = 0; i < combustibles.Length; i++) Kit.Combustible(c.items, $"Combustible {i + 1}", combustibles[i], false);
+
+        // Al fondo: base cientifica, rover y rocas sueltas (decorado, sin colision).
+        Kit.Modelo("lunar_habitat", "Base científica", c.fondo, new Vector3(84, Alto(84, 46) + 2.6f, 46), 200, 0.8f, false);
+        Kit.Modelo("pressurized_rover", "Rover presurizado", c.fondo, new Vector3(40, Alto(40, 26) + 2.2f, 26), 60, 1.2f, false);
+        for (int i = 0; i < 46; i++)
+        {
+            float x = c.R(-40, largo + 50), z = c.R(12, 110), s = c.R(1.2f, 7f);
+            Kit.Roca("Roca del fondo", c.fondo, new Vector3(x, Alto(x, z) + s * 0.25f, z), new Vector3(s * c.R(0.8f, 1.4f), s * c.R(0.6f, 1.1f), s), roca, "Untagged", i, new Vector3(c.R(-12, 12), c.R(0, 360), 0), false);
+        }
+
+        Jugador(c, ModoNave.Clasico, new Vector3(0, 1.05f, 0), 0, 1, "Mercurio", 3, "Nivel2_Venus", new[]
         {
             "Mercurio es el planeta más cercano al Sol y el más pequeño del sistema solar.",
             "Casi no tiene atmósfera: de día llega a 430 °C y de noche baja a -180 °C.",
             "Un año en Mercurio dura solo 88 días terrestres. Su gravedad es el 38% de la de la Tierra.",
-        }, "Sin atmósfera nada frena a los meteoritos: por eso Mercurio está lleno de cráteres. Aquí nada se mueve: practica el vuelo entre las rocas.");
-        Reglas3D(c, 232, 130);
+        }, "Sin atmósfera nada frena a los meteoritos: por eso Mercurio está lleno de cráteres. Aquí nada se mueve: practica el despegue y el aterrizaje.");
+        c.reglas.xInicio = 0; c.reglas.xMeta = largo;
+        var seg = c.cam.GetComponent<CamaraSeguir>(); seg.minX = -2; seg.maxX = largo + 2;
         Ambiente(c, CieloEspacio("Skybox_Mercurio"), 3.7f, new Color(1f, 0.97f, 0.9f), 1.35f, new Color(0.3f, 0.29f, 0.32f), "NIVEL 1 · MERCURIO", 1f);
         Guardar(c, "Nivel1_Mercurio");
     }
 
     // =====================================================================
-    // NIVEL 2 · VENUS (3D: mar de lava, volcanes, geiseres y nubes de acido)
+    // NIVEL 2 · VENUS (2.5D, vista lateral: la nave avanza sola sobre el mar de lava. Solo obstaculos fijos)
     // =====================================================================
     static void Venus()
     {
         var c = Nuevo(224, new Vector3(40, -25, 0));
+        const float largo = 240f, lavaY = 1.5f;
         var niebla = new Color(0.85f, 0.55f, 0.25f);
-        var volcanes = new (float x, float z, float r, float alto)[] { (10, 10, 66, 82), (-190, -95, 55, 60), (185, 125, 60, 70), (-125, 195, 50, 55) };
-        Func<float, float, float> suelo = (x, z) =>
+        var mSuelo = Kit.Tex("Suelo_Venus", "burned_ground_01", new Color(1f, 0.78f, 0.6f), Vector2.one, 0.05f);
+        var roca = Kit.Tex("Roca_Venus", "volcanic_rock_tiles", new Color(0.85f, 0.6f, 0.45f), new Vector2(1.5f, 1.5f));
+        var lava = Kit.Emisivo("Lava", new Color(1f, 0.3f, 0.03f), 1.0f);
+        var acido = Kit.Translucido("Nube_Acida", new Color(0.95f, 0.9f, 0.2f, 0.5f));
+
+        // Paisaje del fondo: volcanes detras del carril de vuelo; por delante todo queda bajo la lava.
+        var origen = new Vector3(120, 0, 130);
+        var volcanes = new (float x, float z, float r, float alto)[] { (40, 80, 46, 58), (150, 105, 58, 78), (255, 75, 42, 52), (-40, 110, 48, 56), (330, 120, 50, 60) };
+        Func<float, float, float> suelo = (lx, lz) =>
         {
-            float r = Mathf.Sqrt(x * x + z * z);
-            float h = 26f * Mathf.Pow(Kit.Fbm(x, z, 0.009f, 4, 2f), 1.3f) - 3f;     // las zonas bajas quedan bajo la lava
+            float x = lx + origen.x, z = lz + origen.z;
+            float lejos = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(14, 46, z));
+            float h = -4f + lejos * (4f + 24f * Mathf.Pow(Kit.Fbm(x, z, 0.011f, 4, 2f), 1.3f)) + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(150, 260, z)) * 70f;
             foreach (var k in volcanes)
             {
                 float d = new Vector2(x - k.x, z - k.z).magnitude / k.r;
                 if (d >= 1f) continue;
                 h += k.alto * Mathf.Pow(1f - d, 1.5f);
-                if (d < 0.24f) h -= k.alto * 0.34f * (1f - d / 0.24f);              // boca del volcan
+                if (d < 0.24f) h -= k.alto * 0.34f * (1f - d / 0.24f);
             }
-            return h + Mathf.SmoothStep(0, 1, Mathf.InverseLerp(215, 340, r)) * 85f;
+            return h;
         };
-        var mSuelo = Kit.Tex("Suelo_Venus", "burned_ground_01", new Color(1f, 0.78f, 0.6f), Vector2.one, 0.05f);
-        var roca = Kit.Tex("Roca_Venus", "volcanic_rock_tiles", new Color(0.85f, 0.6f, 0.45f), new Vector2(1.5f, 1.5f));
-        var lava = Kit.Emisivo("Lava", new Color(1f, 0.3f, 0.03f), 1.0f);
-        var acido = Kit.Translucido("Nube_Acida", new Color(0.95f, 0.9f, 0.2f, 0.5f));
-        var nubeTecho = Kit.Translucido("Nube_Venus", new Color(0.95f, 0.75f, 0.4f, 0.55f));
-
-        Kit.Terreno("Terreno_Venus", c.nivel, 860, 150, suelo, mSuelo, 18f);
-        // Mar de lava: cubre todo lo que queda por debajo de y = 1.5. Tocarlo es un choque.
-        Kit.Solido(PrimitiveType.Cube, "Mar de lava", c.obs, new Vector3(0, 0.5f, 0), new Vector3(900, 2, 900), lava, "Obstaculo")
-           .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var terreno = Kit.Grupo("Terreno", c.nivel); terreno.localPosition = origen;
+        Kit.Terreno("Terreno_Venus", terreno, 560, 150, suelo, mSuelo, 18f, "ColisionSegura");
+        float Alto(float x, float z) => suelo(x - origen.x, z - origen.z);
         foreach (var k in volcanes)
         {
-            float y = suelo(k.x, k.z);
+            float y = Alto(k.x, k.z);
             Kit.Pieza(PrimitiveType.Sphere, "Lava del cráter", c.fondo, new Vector3(k.x, y + 2f, k.z), new Vector3(k.r * 0.4f, 5f, k.r * 0.4f), lava);
             var luz = new GameObject("Resplandor del volcán").AddComponent<Light>();
             luz.transform.SetParent(c.fondo, false); luz.transform.localPosition = new Vector3(k.x, y + 14f, k.z);
             luz.type = LightType.Point; luz.color = new Color(1f, 0.4f, 0.1f); luz.range = k.r * 1.4f; luz.intensity = 3f;
         }
 
-        var m = Trazar(0, false, suelo, new[] { 18f, 24f, 16f, 26f }, 22f, 30f);
-        PonerObjetivos(c, m);
-        PonerImpulsos(c, m, suelo);
-        Esparcir(c, m, 40, 215, suelo, roca, 4, 12);
-        Agujas(c, m, suelo, roca, 30, 48);
+        // Mar de lava: tocarlo es un choque (la nave rebota hacia arriba).
+        Kit.Solido(PrimitiveType.Cube, "Mar de lava", c.obs, new Vector3(origen.x, lavaY - 1f, 60), new Vector3(760, 2, 520), lava, "Obstaculo")
+           .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        Kit.Solido(PrimitiveType.Cube, "Techo", c.nivel, new Vector3(largo / 2f, 44, 0), new Vector3(largo + 80, 2, 10), roca, "ColisionSegura").GetComponent<Renderer>().enabled = false;
 
-        // Geiseres de lava en la ruta (tramos impares) y nubes de acido (tramos pares).
-        var geiseres = Kit.Grupo("Géiseres", c.obs);
+        // Techo de nubes de acido sulfurico: no golpean, pero corroen el tanque mientras la nave esta dentro.
         var nubes = Kit.Grupo("Nubes de ácido", c.obs);
-        for (int i = 1; i < m.tramos.Length; i++)
-        {
-            var p = m.tramos[i];
-            if (i % 2 == 1)
-            {
-                float piso = Mathf.Max(1.5f, suelo(p.x, p.z));
-                Kit.GeiserLava(geiseres, new Vector3(p.x, piso, p.z), p.y - piso + 20f, c.R(4.6f, 6f), i * 1.3f, lava, roca, 7f);
-            }
-            else
-                Kit.NubeAcida(nubes, p + m.lados[i / 2] * (i % 4 == 0 ? 9f : -9f), new Vector3(34, 20, 34), acido, i);
-        }
-        Kit.Nubes(c.fondo, 46, 330, 125, 160, 45, 80, nubeTecho, 224);
+        int n = 0;
+        for (float x = -20; x <= largo + 30; x += 22f)
+            Kit.NubeAcida(nubes, new Vector3(x, 36f + c.R(-1.5f, 1.5f), 0), new Vector3(27, 9, 10), acido, n++);
+        // Bancos de nubes que cuelgan del techo y estrechan el paso.
+        foreach (var (x, y, alto) in new[] { (54f, 25f, 13f), (102f, 26f, 11f), (150f, 22f, 16f), (196f, 26.5f, 10f) })
+            Kit.NubeAcida(nubes, new Vector3(x, y, 0), new Vector3(17, alto, 10), acido, n++);
 
-        Jugador(c, ModoNave.Libre3D, m.inicio, m.yaw, 2, "Venus", 4, "Nivel3_Marte", new[]
+        // Agujas de roca volcanica que salen de la lava: todas fijas.
+        var agujas = Kit.Grupo("Agujas volcánicas", c.obs);
+        var alturas = new (float x, float alto)[] { (30, 10), (78, 15), (102, 8), (126, 16), (172, 11), (196, 9), (220, 14) };
+        for (int i = 0; i < alturas.Length; i++)
+        {
+            var (x, alto) = alturas[i];
+            Kit.Roca("Aguja volcánica", agujas, new Vector3(x, lavaY + alto / 2f - 1.5f, 0), new Vector3(c.R(6.5f, 8f), alto + 3f, 7), roca, "Obstaculo", i, new Vector3(0, c.R(0, 360), c.R(-5, 5)));
+        }
+
+        var muestras = new[] { new Vector3(54, 10, 0), new Vector3(102, 14.5f, 0), new Vector3(150, 7.5f, 0), new Vector3(196, 15.5f, 0) };
+        var combustibles = new[] { new Vector3(78, 24, 0), new Vector3(126, 25, 0), new Vector3(172, 19.5f, 0) };
+        for (int i = 0; i < muestras.Length; i++) Kit.Muestra(c.items, $"Muestra {i + 1}", muestras[i], false);
+        for (int i = 0; i < combustibles.Length; i++) Kit.Combustible(c.items, $"Combustible {i + 1}", combustibles[i], false);
+        Kit.Anillo(c.nivel, new Vector3(largo, 17, 0), 9f, 90f, false);
+
+        // Rocas sueltas en las laderas del fondo.
+        for (int i = 0; i < 40; i++)
+        {
+            float x = c.R(-60, largo + 80), z = c.R(36, 130), s = c.R(1.5f, 8f), y = Alto(x, z);
+            if (y < lavaY + 0.5f) continue;
+            Kit.Roca("Roca del fondo", c.fondo, new Vector3(x, y + s * 0.25f, z), new Vector3(s * c.R(0.8f, 1.4f), s * c.R(0.6f, 1.2f), s), roca, "Untagged", i, new Vector3(c.R(-12, 12), c.R(0, 360), 0), false);
+        }
+
+        Jugador(c, ModoNave.Flappy, new Vector3(0, 16, 0), 0, 2, "Venus", 4, "Nivel3_Marte", new[]
         {
             "Venus es el planeta más caliente: unos 465 °C, más que Mercurio, por el efecto invernadero de su atmósfera de CO2.",
             "Sus nubes son de ácido sulfúrico y la presión en la superficie es 92 veces la de la Tierra.",
             "Venus gira al revés que casi todos los planetas, y un día suyo dura más que su año.",
             "Tiene miles de volcanes y hay indicios de que algunos siguen activos.",
-        }, "Los géiseres de lava burbujean antes de estallar: espera a que bajen. Las nubes bajas son ácido y corroen el tanque. No toques el mar de lava.");
-        Reglas3D(c, 232, 118);
+        }, "Venus está cubierto de volcanes. Pasa entre las agujas de roca y las nubes: son ácido y corroen el tanque. No toques el mar de lava.");
+        c.reglas.xInicio = 0; c.reglas.xMeta = largo;
+        var seg = c.cam.GetComponent<CamaraSeguir>(); seg.minX = -10; seg.maxX = largo + 6;
         Ambiente(c, Kit.CieloDegradado("Cielo_Venus", new Color(0.72f, 0.46f, 0.18f), niebla, new Color(0.4f, 0.22f, 0.1f), Color.white, 0f),
                  8.87f, new Color(1f, 0.8f, 0.55f), 1.0f, new Color(0.45f, 0.32f, 0.22f), "NIVEL 2 · VENUS", 0.9f, true, niebla, 0.0042f);
         Guardar(c, "Nivel2_Venus");

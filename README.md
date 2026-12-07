@@ -8,7 +8,13 @@ En el año 2150 la nave científica **ODYSSEY-01** recorre el sistema solar. El 
 
 ## Cómo se juega
 
-Todo el juego es de **vuelo libre en 3D** con cámara en tercera persona.
+Los dos primeros planetas se juegan en **2.5D** (escenario 3D visto de lado, la nave se mueve en un plano) y desde Marte el juego pasa a **vuelo libre en 3D** con cámara en tercera persona.
+
+**Mercurio (2.5D, aterrizaje):** Space / W enciende el propulsor y A / D giran la nave. Hay que despegar, recoger las muestras y posarse derecho y despacio en la plataforma de llegada.
+
+**Venus (2.5D, avance lateral):** la nave avanza sola; Space / W da un impulso hacia arriba y S / ↓ baja. Hay que cruzar el anillo de llegada con todas las muestras (si falta alguna, se da otra vuelta).
+
+**Desde Marte (3D) y en la base orbital:**
 
 | Tecla | Acción |
 |---|---|
@@ -28,7 +34,7 @@ La misión empieza en una estación en órbita de la Tierra. Alrededor hay **och
 
 ### En cada planeta
 
-Hay que recoger **todas las muestras** (gemas verdes) y luego cruzar el **anillo verde** de regreso. Un indicador en pantalla señala el siguiente objetivo y su distancia. Los cilindros amarillos son combustible y los **anillos azules** dan un impulso gratis.
+Hay que recoger **todas las muestras** (gemas) y luego llegar a la meta: la plataforma en Mercurio y el **anillo de llegada** en los demás. En los niveles 3D un indicador en pantalla señala el siguiente objetivo y su distancia, y los **anillos triples** dan un impulso gratis. Los cilindros son combustible.
 
 ## Niveles
 
@@ -36,8 +42,8 @@ Cada planeta tiene su propia mecánica, basada en un dato real:
 
 | # | Planeta | Mecánica propia | Obstáculos |
 |---|---------|-----------------|------------|
-| 1 | Mercurio | Tutorial: gravedad baja, cráteres, base científica | Rocas y agujas estáticas |
-| 2 | Venus | Mar de lava, volcanes, géiseres y nubes ácidas que corroen el combustible | Géiseres, agujas de roca |
+| 1 | Mercurio (2.5D) | Tutorial de despegue y aterrizaje con gravedad baja, entre cráteres | Rocas y agujas estáticas |
+| 2 | Venus (2.5D) | Avance lateral sobre el mar de lava, entre volcanes; las nubes ácidas corroen el combustible | Agujas de roca volcánica estáticas |
 | 3 | Marte | Tormentas de polvo que empujan la nave y lluvias de meteoritos | Agujas de roca, meteoritos |
 | 4 | Júpiter | Remolinos de gravedad (Gran Mancha Roja) y rayos | Fragmentos móviles, rayos |
 | 5 | Saturno | Vuelo sin gravedad dentro de los anillos | Tres cinturones de hielo que giran |
@@ -81,7 +87,7 @@ Cuando la nave **se queda sin combustible** en cualquier nivel, no pierde: salta
 - [x] Puntaje 100% al iniciar; cada choque resta 20%; al 5.º choque la misión falla
 - [x] Combustible = 10 al iniciar cada nivel, baja con el tiempo y el sobrante se acumula al siguiente nivel
 - [x] Obstáculos en movimiento solo en niveles superiores (desde el nivel 3)
-- [ ] Modo 2.5D en al menos los dos primeros niveles — **ya no se cumple**: por decisión de diseño todos los niveles son 3D libre
+- [x] Modo 2.5D en los dos primeros niveles (Mercurio y Venus); el resto es 3D libre
 - [x] Guion visible relacionado con el TIF (panel **Historia**)
 - [ ] Ventana de créditos con los nombres completos de los autores (**faltan los nombres reales**: `autores` en `MenuPrincipal.cs`)
 
