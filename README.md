@@ -22,6 +22,7 @@ Los dos primeros planetas se juegan en **2.5D** (escenario 3D visto de lado, la 
 | A / D | Girar |
 | Space | Turbo (gasta más combustible) |
 | Shift | Frenar |
+| F / Ctrl izq. / clic izquierdo | Disparar (en los 8 planetas) |
 | Clic derecho + ratón, o Q / E | Orbitar la cámara alrededor de la nave (vuelve sola al soltar) |
 | Esc | Pausa (en la base: volver al menú) |
 | F1 / F2 / F3 | Paleta de color (daltonismo) / Texto grande / Modo lento |
@@ -31,6 +32,10 @@ Los dos primeros planetas se juegan en **2.5D** (escenario 3D visto de lado, la 
 La misión empieza en una estación en órbita de la Tierra. Alrededor hay **ocho portales**, uno por planeta: se vuela hasta el portal para entrar al nivel. Al completar un planeta se vuelve a la base y **se abre el portal del siguiente**; los ya completados se pueden repetir. El progreso se guarda (**CONTINUAR MISIÓN** en el menú).
 
 ![Portal abierto](docs/capturas/09_base_portal.png)
+
+### Drones hostiles y disparos
+
+En cada planeta aparecen **drones hostiles** que siguen a la nave, le disparan y al final la embisten. Se derriban con **F, Ctrl izquierdo o clic izquierdo** (2 disparos por dron; el disparo persigue al dron si está más o menos al frente). Un disparo enemigo quema 1 de combustible, una embestida cuenta como choque y cada dron derribado deja +0.5 de combustible. Todo está en `Assets/Scripts/Combate.cs` y se instala solo al cargar el nivel.
 
 ### En cada planeta
 

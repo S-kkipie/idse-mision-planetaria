@@ -146,6 +146,13 @@ public class NaveColisiones : MonoBehaviour
 
     public void Consumir(float cantidad) => Combustible = Mathf.Max(0f, Combustible - cantidad);
 
+    // Combustible extra que no viene de una lata (por ejemplo, al derribar un dron).
+    public void Cargar(float cantidad)
+    {
+        Combustible += cantidad;
+        CombustibleInicial = Mathf.Max(CombustibleInicial, Combustible);
+    }
+
     IEnumerator IrARecarga()
     {
         YendoARecarga = true;
