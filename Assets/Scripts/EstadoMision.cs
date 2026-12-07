@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Estado que pasa de un nivel a otro (rubrica del curso):
@@ -8,6 +9,17 @@ public static class EstadoMision
     public const float CombustibleBase = 10f;
     public const int ChoquesMaximos = 5;
     public const float PenalizacionChoque = 100f / ChoquesMaximos;
+    public const string EscenaRecarga = "Recarga_Combustible";
+    public const string EscenaBase = "Base_Orbital";
+
+    // Planeta mas avanzado que esta abierto en la Base orbital (1 = solo Mercurio).
+    public static int Progreso
+    {
+        get => PlayerPrefs.GetInt("progreso", 1);
+        set { PlayerPrefs.SetInt("progreso", Mathf.Max(1, value)); PlayerPrefs.Save(); }
+    }
+
+    public static void Completar(int numeroNivel) => Progreso = Mathf.Max(Progreso, numeroNivel + 1);
 
     public static float Puntaje
     {
@@ -29,5 +41,28 @@ public static class EstadoMision
     {
         Puntaje = 100f;
         CombustibleAcumulado = 0f;
+        Retorno.Limpiar();
+    }
+}
+
+// Viaje a la Estacion de recarga: cuando la nave se queda sin combustible en un nivel,
+// se guarda donde estaba y lo que ya habia recogido; al terminar la recarga vuelve al mismo punto.
+public static class Retorno
+{
+    public static bool Pendiente;          // hay un nivel esperando a que volvamos
+    public static bool Volviendo;          // la recarga termino: el nivel debe restaurar el estado
+    public static string Escena;
+    public static Vector3 Posicion;
+    public static float Yaw;
+    public static int Choques, Muestras;
+    public static float PuntajeAlIniciar, CombustibleInicial;
+    public static float CombustibleTraido;
+    public static readonly HashSet<string> Recogidos = new();
+
+    public static void Limpiar()
+    {
+        Pendiente = Volviendo = false;
+        Escena = null;
+        Recogidos.Clear();
     }
 }

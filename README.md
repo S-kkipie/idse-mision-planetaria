@@ -1,90 +1,148 @@
 # MISIÓN PLANETARIA: Exploradores del Sistema Solar
 
-Proyecto final del curso **IDSE — Game Developer 2026**. Videojuego en **Unity 6 (6000.3.29f1)**.
+Proyecto final del curso **IDSE — Game Developer 2026**. Videojuego en **Unity 6 (6000.3.29f1)**, Built-in Render Pipeline.
 
-En el año 2150 la nave científica **ODYSSEY-01** recorre el sistema solar. El jugador es el piloto: esquiva obstáculos, administra el combustible y recoge una muestra de cada planeta. **ASTRA**, la IA de la nave, explica lo que la ciencia sabe de cada planeta. Al final vuelve a la Tierra para aterrizar y entregar las muestras.
+En el año 2150 la nave científica **ODYSSEY-01** recorre el sistema solar. El jugador es el piloto: esquiva obstáculos, administra el combustible y recoge muestras de cada planeta. **ASTRA**, la IA de la nave, explica lo que la ciencia sabe de cada planeta. Al final vuelve a la Tierra para entregar las muestras.
 
-![Menú principal](docs/capturas/01_menu_principal.png)
+![Base orbital](docs/capturas/08_base_orbital.png)
 
-## Cómo jugar
+## Cómo se juega
+
+Todo el juego es de **vuelo libre en 3D** con cámara en tercera persona.
 
 | Tecla | Acción |
 |---|---|
-| Space / W / ↑ | Propulsor |
-| A / D / ← → | Girar |
-| Esc | Pausa |
+| W / S | Nariz arriba / abajo |
+| A / D | Girar |
+| Space | Turbo (gasta más combustible) |
+| Shift | Frenar |
+| Clic derecho + ratón, o Q / E | Orbitar la cámara alrededor de la nave (vuelve sola al soltar) |
+| Esc | Pausa (en la base: volver al menú) |
 | F1 / F2 / F3 | Paleta de daltonismo / Texto grande / Modo lento |
 
-Recoge las **3 muestras** (diamantes) y el **combustible** (cilindros), esquiva rocas y cráteres y aterriza **despacio y derecho** en la plataforma verde.
+### Base orbital ODYSSEY (mundo central)
 
-![Nivel 1](docs/capturas/12_nivel1_muestra_astra.png)
+La misión empieza en una estación en órbita de la Tierra. Alrededor hay **ocho portales**, uno por planeta: se vuela hasta el portal para entrar al nivel. Al completar un planeta se vuelve a la base y **se abre el portal del siguiente**; los ya completados se pueden repetir. El progreso se guarda (**CONTINUAR MISIÓN** en el menú).
+
+![Portal abierto](docs/capturas/09_base_portal.png)
+
+### En cada planeta
+
+Hay que recoger **todas las muestras** (gemas verdes) y luego cruzar el **anillo verde** de regreso. Un indicador en pantalla señala el siguiente objetivo y su distancia. Los cilindros amarillos son combustible y los **anillos azules** dan un impulso gratis.
 
 ## Niveles
 
-| # | Planeta | Objetivo | Obstáculos | Dificultad |
-|---|---------|----------|------------|------------|
-| 1 | Mercurio (2.5D) | Muestras de roca | Cráteres y rocas estáticas | Baja |
-| 2 | Venus (2.5D) | Muestras minerales | Rocas y zonas volcánicas | Media |
-| 3 | Marte | Suelo marciano | Meteoritos y rocas en movimiento | Media |
-| 4 | Júpiter | Partículas de nubes (sondas) | Tormentas y fragmentos móviles | Alta |
-| 5 | Saturno | Hielo y polvo de los anillos | Fragmentos de hielo en movimiento | Alta |
-| 6 | Urano | Partículas congeladas (sondas) | Bloques de hielo y corrientes | Alta |
-| 7 | Neptuno | Muestras de atmósfera (sondas) | Tormentas y objetos móviles | Muy alta |
-| 8 | Tierra | Aterrizar y entregar todo | Navegación final y aterrizaje | Final |
+Cada planeta tiene su propia mecánica, basada en un dato real:
 
-Cada nivel tiene un **skybox** propio con elementos reales del planeta (el Sol gigante en Mercurio, las nubes ácidas de Venus, Fobos y Deimos en Marte, la Gran Mancha Roja, los anillos de Saturno, etc.).
+| # | Planeta | Mecánica propia | Obstáculos |
+|---|---------|-----------------|------------|
+| 1 | Mercurio | Tutorial: gravedad baja, cráteres, base científica | Rocas y agujas estáticas |
+| 2 | Venus | Mar de lava, volcanes, géiseres y nubes ácidas que corroen el combustible | Géiseres, agujas de roca |
+| 3 | Marte | Tormentas de polvo que empujan la nave y lluvias de meteoritos | Agujas de roca, meteoritos |
+| 4 | Júpiter | Remolinos de gravedad (Gran Mancha Roja) y rayos | Fragmentos móviles, rayos |
+| 5 | Saturno | Vuelo sin gravedad dentro de los anillos | Tres cinturones de hielo que giran |
+| 6 | Urano | Gravedad lateral (el planeta gira "acostado") y corrientes | Bloques de hielo móviles |
+| 7 | Neptuno | Los vientos más rápidos del sistema solar, a rachas | Mancha oscura, rayos, fragmentos |
+| 8 | Tierra | Reentrada entre basura espacial y llegada a la base | Cinturones de chatarra orbital |
+
+Los obstáculos en movimiento aparecen solo desde el nivel 3.
+
+| Mercurio | Venus |
+|---|---|
+| ![](docs/capturas/10_mercurio.png) | ![](docs/capturas/20_venus.png) |
+| **Marte** | **Júpiter** |
+| ![](docs/capturas/30_marte.png) | ![](docs/capturas/40_jupiter.png) |
+| **Saturno** | **Urano** |
+| ![](docs/capturas/50_saturno.png) | ![](docs/capturas/60_urano.png) |
+| **Neptuno** | **Tierra** |
+| ![](docs/capturas/70_neptuno.png) | ![](docs/capturas/80_tierra.png) |
+
+## Estación de recarga
+
+Cuando la nave **se queda sin combustible** en cualquier nivel, no pierde: salta a la **Estación de recarga orbital**. Hay 45 segundos para seguir una espiral de 46 latas alrededor de la estación (+0.4 cada una, el turbo es gratis) esquivando meteoritos (−1.5). Al terminar vuelve al mismo punto del planeta con lo recogido (mínimo 5), conservando muestras, choques y puntaje.
+
+![Estación de recarga](docs/capturas/90_recarga.png)
+
+## Modelos y texturas reales
+
+| Base científica (Mercurio) | Hábitat y Perseverance (Marte) | Edificio de ensamblaje (Tierra) |
+|---|---|---|
+| ![](docs/capturas/11_mercurio_base.png) | ![](docs/capturas/31_marte_habitat.png) | ![](docs/capturas/81_tierra_vab.png) |
+
+- **Modelos NASA** (`Assets/NASA/`): estación espacial, vehículo de tránsito, hábitats lunar y marciano, rover Perseverance, rover presurizado, VAB y laboratorio. Vienen del proyecto `nasa-space-apps-2026` en formato GLB y se convirtieron a FBX con **Blender** (aplicar transformaciones, quitar el disco de terreno, exportar texturas). Atribución en `Assets/NASA/CREDITS.md`.
+- **Mapas de la Tierra, Marte y la Luna** (`Assets/NASA/planetas/`): imágenes de la NASA, sobre una esfera de alta resolución hecha en Blender. El planeta de Mercurio en la base usa el mapa de la Luna como aproximación.
+- **Texturas y rocas** del terreno: [Poly Haven](https://polyhaven.com) (CC0).
+- **Música y efectos**: sintetizados con `tools/generar_audio.py`.
 
 ## Requisitos del curso (PROYECTO GAME DEVELOPER 2026)
 
-- [ ] Entre 7 y 12 niveles (1/8: Mercurio jugable)
-- [x] Sonido al colisionar con combustible, obstáculos, plataforma de llegada y propulsor (más música por escena)
+- [x] Entre 7 y 12 niveles (8 planetas + base orbital + estación de recarga)
+- [x] Sonido al colisionar con combustible, obstáculos, meta y propulsor (más música por escena)
 - [x] Puntaje 100% al iniciar; cada choque resta 20%; al 5.º choque la misión falla
 - [x] Combustible = 10 al iniciar cada nivel, baja con el tiempo y el sobrante se acumula al siguiente nivel
-- [ ] Obstáculos en movimiento solo en niveles superiores
-- [ ] Modo 2.5D en al menos los dos primeros niveles (Nivel 1 listo)
+- [x] Obstáculos en movimiento solo en niveles superiores (desde el nivel 3)
+- [ ] Modo 2.5D en al menos los dos primeros niveles — **ya no se cumple**: por decisión de diseño todos los niveles son 3D libre
 - [x] Guion visible relacionado con el TIF (panel **Historia**)
-- [x] Ventana de créditos con los nombres completos de los autores (**faltan los nombres reales**)
+- [ ] Ventana de créditos con los nombres completos de los autores (**faltan los nombres reales**: `autores` en `MenuPrincipal.cs`)
 
 **Entrega:** lunes 07/12 (semana 15), en horario de teoría.
 
 ## Responsabilidad social
 
 - **Inclusión:** paletas para daltonismo (protanopia/deuteranopia, tritanopia, alto contraste), texto grande, narración de ASTRA y modo lento. Se configuran en el menú y se aplican en todos los niveles.
-- **Educativo:** cada muestra recogida desbloquea la ficha del planeta que explica ASTRA.
+- **Educativo:** cada muestra recogida desbloquea un dato del planeta que explica ASTRA, y la mecánica de cada nivel representa un fenómeno real.
 
 ## Estructura
+
+Las escenas no se editan a mano: se generan por código desde el editor.
 
 ```
 Assets/
   Scripts/
-    MenuPrincipal.cs    menú, historia, opciones de accesibilidad y créditos (UI construida por código)
-    EstadoMision.cs     puntaje y combustible que pasan de un nivel a otro (rúbrica)
-    NaveControl.cs      propulsión, giro, fuego y sonido del motor (2.5D)
-    NaveColisiones.cs   reglas del nivel: Tags, muestras, combustible, choques, aterrizaje, ASTRA
-    HUDNivel.cs         HUD, pausa, pantalla final, accesibilidad (F1, F2, F3)
-    AudioJuego.cs       música por escena y efectos
-    PlanetaAmbiente.cs  skybox, luz y gravedad real del planeta
-    CamaraSeguir.cs     cámara lateral 2.5D
-    Capturador*.cs      capturas automáticas: -capturas <dir> (menú) / -capturasNivel <dir> (recorre el Nivel 1)
+    MenuPrincipal.cs      menú, historia, elegir planeta, accesibilidad y créditos
+    EstadoMision.cs       puntaje, combustible y progreso; estado de ida y vuelta a la recarga
+    BaseOrbital.cs, PortalPlaneta.cs, NaveLibre.cs   mundo central y sus portales
+    NaveControl.cs        vuelo de la nave
+    NaveColisiones.cs     reglas del nivel: muestras, combustible, choques, meta, ASTRA
+    NaveRecarga.cs, EstacionRecarga.cs   minijuego de recarga
+    CamaraPersecucion.cs  cámara en tercera persona, orbitable, que esquiva obstáculos
+    HUDNivel.cs           HUD, indicador de objetivo, pausa, final, accesibilidad
+    Meteorito, ZonaViento, PozoGravedad, Rayo, Geiser, NubeAcida,
+    ObstaculoMovil, Rotador, AnilloImpulso   mecánicas de los planetas
+    RecorridoPrueba.cs    prueba automática (ver abajo)
   Editor/
-    ConstruirMenu.cs    "Mision Planetaria > Regenerar escenas y compilar"
-    ConstruirNivel1.cs  genera la escena de Mercurio
-  Resources/Audio/      música y efectos (generados con tools/generar_audio.py, sin licencias externas)
-  Scenes/               Menu.unity, Nivel1_Mercurio.unity
-tools/generar_audio.py  sintetiza las pistas musicales y efectos
-docs/capturas/          capturas del menú
+    Kit.cs                piezas reutilizables: nave, modelos NASA, rocas, terreno, cielos, peligros
+    ConstruirNiveles.cs   genera los 8 niveles, la recarga y la base orbital
+    ConstruirMenu.cs      "Mision Planetaria > Regenerar escenas y compilar"
+  NASA/                   modelos FBX y mapas de planetas
+  PolyHaven/              texturas y modelos de roca (CC0)
+  Shaders/CieloDegradado.shader
+  Resources/Audio/
+  Scenes/                 Menu, Base_Orbital, Nivel1_Mercurio … Nivel8_Tierra, Recarga_Combustible
 ```
 
 ## Cómo abrirlo
 
-1. Clonar el repo y abrir la carpeta con Unity Hub (**Add > Add project from disk**), versión 6000.3.29f1.
+1. Clonar el repo y abrirlo con Unity Hub, versión 6000.3.29f1.
 2. Abrir `Assets/Scenes/Menu.unity` y darle Play.
-3. Para los niveles, crear los Tags `ColisionSegura`, `Combustible`, `Muestra` y `Aterrizaje`.
+3. Para regenerar todas las escenas y compilar: menú **Mision Planetaria > Regenerar escenas y compilar**, o por línea de comandos:
 
-## Capturas
+```
+Unity.exe -batchmode -projectPath . -executeMethod ConstruirMenu.Ejecutar -logFile build.log
+```
+
+### Prueba automática
+
+El ejecutable puede recorrer solo la base y los 8 niveles (incluida la ida y vuelta a la recarga), guardando capturas y un `resultado.txt`:
+
+```
+Build\MisionPlanetaria.exe -recorrido <carpeta> [-solo N] -screen-width 1280 -screen-height 720 -screen-fullscreen 0
+```
+
+## Menú
 
 | Historia | Accesibilidad |
 |---|---|
 | ![](docs/capturas/02_historia.png) | ![](docs/capturas/03_opciones.png) |
-| **Alto contraste + texto grande** | **Créditos** |
-| ![](docs/capturas/04_opciones_alto_contraste_texto_grande.png) | ![](docs/capturas/05_creditos.png) |
+| **Elegir planeta** | **Créditos** |
+| ![](docs/capturas/07_elegir_planeta.png) | ![](docs/capturas/05_creditos.png) |

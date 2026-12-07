@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Unity.exe -batchmode -quit -projectPath <proyecto> -executeMethod ConstruirMenu.Ejecutar
-// Regenera las escenas (Menu y Nivel 1), las registra y compila Build/MisionPlanetaria.exe
+// Regenera todas las escenas (Menu, 8 niveles y Estacion de recarga), las registra y compila Build/MisionPlanetaria.exe
 public static class ConstruirMenu
 {
     const string RutaMenu = "Assets/Scenes/Menu.unity";
@@ -18,10 +19,13 @@ public static class ConstruirMenu
         go.AddComponent<Capturador>();
         EditorSceneManager.SaveScene(escena, RutaMenu);
 
-        ConstruirNivel1.Construir();
+        ConstruirNiveles.ConstruirTodo();
 
-        var escenas = new[] { RutaMenu, ConstruirNivel1.Ruta };
-        EditorBuildSettings.scenes = System.Array.ConvertAll(escenas, e => new EditorBuildSettingsScene(e, true));
+        var escenas = new List<string> { RutaMenu };
+        foreach (var e in ConstruirNiveles.Escenas) escenas.Add(ConstruirNiveles.Ruta(e));
+        escenas.Add(ConstruirNiveles.Ruta(EstadoMision.EscenaRecarga));
+        escenas.Add(ConstruirNiveles.Ruta(EstadoMision.EscenaBase));
+        EditorBuildSettings.scenes = escenas.ConvertAll(e => new EditorBuildSettingsScene(e, true)).ToArray();
 
         PlayerSettings.productName = "Mision Planetaria";
         PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -33,7 +37,7 @@ public static class ConstruirMenu
 
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = escenas,
+            scenes = escenas.ToArray(),
             locationPathName = "Build/MisionPlanetaria.exe",
             target = BuildTarget.StandaloneWindows64,
         });

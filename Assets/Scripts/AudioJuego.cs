@@ -26,10 +26,13 @@ public class AudioJuego : MonoBehaviour
     public static AudioClip Clip(string nombre) => Resources.Load<AudioClip>("Audio/" + nombre);
 
     // Cambia la pista; si ya esta sonando la misma, no la reinicia.
-    public static void Musica(string nombre, bool loop = true)
+    // "tono" cambia la velocidad y la altura de la pista: cada planeta suena distinto con la misma base.
+    public static void Musica(string nombre, bool loop = true, float tono = 1f)
     {
         var clip = Clip(nombre);
-        if (!clip || (I.musica.clip == clip && I.musica.isPlaying)) return;
+        if (!clip) return;
+        I.musica.pitch = tono;
+        if (I.musica.clip == clip && I.musica.isPlaying) return;
         I.musica.clip = clip;
         I.musica.loop = loop;
         I.musica.Play();

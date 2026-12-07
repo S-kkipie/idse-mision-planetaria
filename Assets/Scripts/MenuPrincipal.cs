@@ -36,7 +36,7 @@ public class MenuPrincipal : MonoBehaviour
 
     Font fuente;
     Transform canvas;
-    GameObject panelPrincipal, panelHistoria, panelOpciones, panelCreditos;
+    GameObject panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles;
     GameObject panelActual;
     RectTransform rodilloCreditos;
     readonly System.Collections.Generic.List<Text> textos = new();
@@ -59,6 +59,7 @@ public class MenuPrincipal : MonoBehaviour
         panelHistoria = CrearPanelHistoria();
         panelOpciones = CrearPanelOpciones();
         panelCreditos = CrearPanelCreditos();
+        panelNiveles = CrearPanelNiveles();
         Mostrar(panelPrincipal);
         AplicarAccesibilidad();
     }
@@ -84,8 +85,10 @@ public class MenuPrincipal : MonoBehaviour
         Texto(p, "Exploradores del Sistema Solar", 34, new Vector2(0, 225));
         Texto(p, "Nave de exploración ODYSSEY-01  ·  Año 2150", 22, new Vector2(0, 175)).color = new Color(1, 1, 1, 0.6f);
 
-        float y = 70;
-        Boton(p, "INICIAR MISIÓN", y, Jugar);
+        float y = 100;
+        Boton(p, "NUEVA MISIÓN", y, Jugar);
+        if (EstadoMision.Progreso > 1) Boton(p, "CONTINUAR MISIÓN", y -= 85, Continuar);
+        Boton(p, "ELEGIR PLANETA", y -= 85, () => Mostrar(panelNiveles));
         Boton(p, "HISTORIA", y -= 85, () => Mostrar(panelHistoria));
         Boton(p, "OPCIONES / ACCESIBILIDAD", y -= 85, () => Mostrar(panelOpciones));
         Boton(p, "CRÉDITOS", y -= 85, () => Mostrar(panelCreditos));
@@ -93,6 +96,42 @@ public class MenuPrincipal : MonoBehaviour
 
         Texto(p, "Flechas + Enter para navegar  ·  Esc para volver", 20, new Vector2(0, -385)).color = new Color(1, 1, 1, 0.5f);
         return p;
+    }
+
+    // Selector de planeta: permite entrar directo a cualquier nivel (cada uno empieza con puntaje 100% y combustible 10).
+    public static readonly (string escena, string nombre)[] Niveles =
+    {
+        ("Nivel1_Mercurio", "1 · MERCURIO"),
+        ("Nivel2_Venus",    "2 · VENUS"),
+        ("Nivel3_Marte",    "3 · MARTE"),
+        ("Nivel4_Jupiter",  "4 · JÚPITER"),
+        ("Nivel5_Saturno",  "5 · SATURNO"),
+        ("Nivel6_Urano",    "6 · URANO"),
+        ("Nivel7_Neptuno",  "7 · NEPTUNO"),
+        ("Nivel8_Tierra",   "8 · TIERRA  (final)"),
+    };
+
+    GameObject CrearPanelNiveles()
+    {
+        var p = Panel("Niveles");
+        Texto(p, "ELEGIR PLANETA", 56, new Vector2(0, 440), FontStyle.Bold, true);
+        float y = 345;
+        foreach (var (escena, nombre) in Niveles)
+        {
+            string e = escena;
+            Boton(p, nombre, y, () => CargarNivel(e));
+            y -= 78;
+        }
+        Boton(p, "PRÁCTICA: ESTACIÓN DE RECARGA", y, () => CargarNivel(EstadoMision.EscenaRecarga));
+        Boton(p, "VOLVER", -440, () => Mostrar(panelPrincipal));
+        return p;
+    }
+
+    void CargarNivel(string escena)
+    {
+        EstadoMision.NuevaMision();
+        if (Application.CanStreamedLevelBeLoaded(escena)) SceneManager.LoadScene(escena);
+        else Debug.LogWarning($"Agrega la escena '{escena}' en File > Build Profiles > Scene List.");
     }
 
     GameObject CrearPanelHistoria()
@@ -198,6 +237,7 @@ public class MenuPrincipal : MonoBehaviour
         Linea("", 30);
         Linea("RECURSOS", 30, true, FontStyle.Bold);
         Linea("Motor: Unity 6", 26);
+        Linea("Texturas y rocas 3D: Poly Haven (polyhaven.com), licencia CC0", 26);
         Linea("Sonido de propulsión: \"Rocket Boost Engine Loop\" por qubodup (Freesound)", 26);
         Linea("", 30);
         Linea($"Universidad Nacional de San Agustín de Arequipa · {anio}", 26);
@@ -217,6 +257,7 @@ public class MenuPrincipal : MonoBehaviour
             "Historia" => panelHistoria,
             "Opciones" => panelOpciones,
             "Creditos" => panelCreditos,
+            "Niveles" => panelNiveles,
             _ => panelPrincipal,
         };
         Mostrar(panel);
@@ -224,7 +265,7 @@ public class MenuPrincipal : MonoBehaviour
 
     void Mostrar(GameObject panel)
     {
-        foreach (var g in new[] { panelPrincipal, panelHistoria, panelOpciones, panelCreditos })
+        foreach (var g in new[] { panelPrincipal, panelHistoria, panelOpciones, panelCreditos, panelNiveles })
             if (g) g.SetActive(g == panel);
         panelActual = panel;
         if (panel == panelCreditos && rodilloCreditos) rodilloCreditos.anchoredPosition = new Vector2(0, -500f);
@@ -242,8 +283,17 @@ public class MenuPrincipal : MonoBehaviour
     {
         // Rubrica: puntaje 100% y combustible 10 al iniciar el Nivel 1.
         EstadoMision.NuevaMision();
-        if (Application.CanStreamedLevelBeLoaded(escenaNivel1)) SceneManager.LoadScene(escenaNivel1);
+        EstadoMision.Progreso = 1;
+        if (Application.CanStreamedLevelBeLoaded(EstadoMision.EscenaBase)) SceneManager.LoadScene(EstadoMision.EscenaBase);
+        else if (Application.CanStreamedLevelBeLoaded(escenaNivel1)) SceneManager.LoadScene(escenaNivel1);
         else Debug.LogWarning($"Agrega la escena '{escenaNivel1}' en File > Build Profiles > Scene List.");
+    }
+
+    // Vuelve a la Base orbital con los planetas ya completados.
+    void Continuar()
+    {
+        Retorno.Limpiar();
+        if (Application.CanStreamedLevelBeLoaded(EstadoMision.EscenaBase)) SceneManager.LoadScene(EstadoMision.EscenaBase);
     }
 
     void Salir()

@@ -11,5 +11,32 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Nivel1_Mercurio.unity
     guid: f17a2a4c5d48e7e44a7e53fe89aaf590
+  - enabled: 1
+    path: Assets/Scenes/Nivel2_Venus.unity
+    guid: 7e858c70eaee68143a27daad81492b54
+  - enabled: 1
+    path: Assets/Scenes/Nivel3_Marte.unity
+    guid: b71aef6f7179fd14686cc7032596e262
+  - enabled: 1
+    path: Assets/Scenes/Nivel4_Jupiter.unity
+    guid: 9775a6784a20bbc47aeabf00744f626e
+  - enabled: 1
+    path: Assets/Scenes/Nivel5_Saturno.unity
+    guid: 1e3535198d99c804e99e82ec4b6410e8
+  - enabled: 1
+    path: Assets/Scenes/Nivel6_Urano.unity
+    guid: e15430587d895764eb91cb70c5fac5d0
+  - enabled: 1
+    path: Assets/Scenes/Nivel7_Neptuno.unity
+    guid: 8a0d66b51eb3ca241ac6c214342c68fc
+  - enabled: 1
+    path: Assets/Scenes/Nivel8_Tierra.unity
+    guid: 735e3588d7041484e9ad358d3f442f99
+  - enabled: 1
+    path: Assets/Scenes/Recarga_Combustible.unity
+    guid: 689c387f4bd6b824bb5d8c6792db0c7c
+  - enabled: 1
+    path: Assets/Scenes/Base_Orbital.unity
+    guid: 245db3a6be34755459ad7330c7eddc13
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
