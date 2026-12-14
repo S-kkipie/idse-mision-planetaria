@@ -173,6 +173,7 @@ public class RecorridoPrueba : MonoBehaviour
         if (!nave.Terminado && pista) { rb.position = pista.transform.position; yield return Esperar(0.5f); Anotar("  (meta: hizo falta colocar la nave encima)"); }
         yield return Esperar(1.2f);
         yield return Foto($"{n}6_fin");
+        if (CombateNivel.Actual) Anotar("  COMBATE " + CombateNivel.Actual.Resumen());
         Anotar($"  RESULTADO: {(nave.Gano ? "GANO" : nave.Terminado ? "PERDIO" : "NO TERMINO")}  puntaje {nave.Puntaje:0}%  choques {nave.Choques}  combustible {nave.Combustible:0.0}");
         Time.timeScale = 1f;
     }

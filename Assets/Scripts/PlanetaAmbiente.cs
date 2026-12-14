@@ -1,9 +1,9 @@
 using UnityEngine;
 
-// Ambiente propio de cada planeta: skybox, luz del Sol, luz ambiental y gravedad real.
+// Ambiente propio de cada planeta: gravedad real y datos del Sol.
+// El cielo, la niebla y el posprocesado estan en el Volume global de la escena (HDRP).
 public class PlanetaAmbiente : MonoBehaviour
 {
-    public Material skyboxPlaneta;
     public Light luzSol;
     public Color colorSol = Color.white;
     public float intensidadSol = 1.6f;
@@ -18,12 +18,6 @@ public class PlanetaAmbiente : MonoBehaviour
 
     void Awake()
     {
-        RenderSettings.fog = niebla;
-        if (niebla) { RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogColor = colorNiebla; RenderSettings.fogDensity = densidadNiebla; }
-        if (skyboxPlaneta) RenderSettings.skybox = skyboxPlaneta;
-        if (luzSol) { luzSol.color = colorSol; luzSol.intensity = intensidadSol; }
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-        RenderSettings.ambientLight = luzAmbiente;
         Physics.gravity = direccionGravedad.normalized * gravedad;
     }
 }

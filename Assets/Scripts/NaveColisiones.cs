@@ -194,7 +194,12 @@ public class NaveColisiones : MonoBehaviour
         }
         else if (c.CompareTag("Meta"))
         {
-            if (Muestras >= muestrasNecesarias)
+            if (Muestras >= muestrasNecesarias && LlegadaBloqueada)
+            {
+                if (!Modo3D) StartCoroutine(VueltaExtra("ASTRA: " + motivoBloqueo + " Damos otra vuelta para intentarlo de nuevo."));
+                else if (Time.time - avisoLimite > 4f) { avisoLimite = Time.time; Decir("ASTRA: " + motivoBloqueo); }
+            }
+            else if (Muestras >= muestrasNecesarias)
                 Fin(true, string.IsNullOrEmpty(mensajeVictoria)
                     ? $"ASTRA: ¡Lo logramos! Las muestras de {nombrePlaneta} ya van camino a la Tierra."
                     : mensajeVictoria);
@@ -208,9 +213,9 @@ public class NaveColisiones : MonoBehaviour
     }
 
     // Cruzar el anillo sin todas las muestras: la nave da otra vuelta desde el inicio (lo recogido se conserva).
-    IEnumerator VueltaExtra()
+    IEnumerator VueltaExtra(string mensaje = null)
     {
-        Decir($"ASTRA: Faltan muestras ({Muestras}/{muestrasNecesarias}). Damos otra vuelta al planeta para buscarlas.");
+        Decir(mensaje ?? $"ASTRA: Faltan muestras ({Muestras}/{muestrasNecesarias}). Damos otra vuelta al planeta para buscarlas.");
         invulnerableHasta = Time.time + 3f;
         yield return new WaitForFixedUpdate();
         var p = rb.position; p.x = xInicio + 2f;
@@ -236,6 +241,8 @@ public class NaveColisiones : MonoBehaviour
             case "Aterrizaje":
                 if (Muestras < muestrasNecesarias)
                     Decir($"ASTRA: Faltan muestras ({Muestras}/{muestrasNecesarias}). No podemos aterrizar todavía.");
+                else if (LlegadaBloqueada)
+                    Decir("ASTRA: " + motivoBloqueo);
                 break;
             default:
                 var normal = c.contactCount > 0 ? c.GetContact(0).normal : Vector3.up;
@@ -268,7 +275,7 @@ public class NaveColisiones : MonoBehaviour
     void OnCollisionStay(Collision c)
     {
         // Aterrizaje valido: sobre la plataforma de llegada, casi quieta y derecha.
-        if (Terminado || YendoARecarga || !c.gameObject.CompareTag("Aterrizaje") || Muestras < muestrasNecesarias) return;
+        if (Terminado || YendoARecarga || !c.gameObject.CompareTag("Aterrizaje") || Muestras < muestrasNecesarias || LlegadaBloqueada) return;
         if (rb.linearVelocity.magnitude < 0.6f && Vector3.Angle(transform.up, Vector3.up) < 25f)
             Fin(true, string.IsNullOrEmpty(mensajeVictoria)
                 ? $"ASTRA: ¡Aterrizaje perfecto! Las muestras de {nombrePlaneta} ya van camino a la Tierra."
@@ -289,6 +296,14 @@ public class NaveColisiones : MonoBehaviour
     }
 
     public bool Invulnerable => Time.time < invulnerableHasta;
+
+    // Combate: mientras el jefe del planeta siga activo, la llegada (anillo o plataforma) esta bloqueada.
+    public bool LlegadaBloqueada { get; private set; }
+    string motivoBloqueo = "";
+    public void BloquearLlegada(string motivo) { LlegadaBloqueada = true; motivoBloqueo = motivo; }
+    public void DesbloquearLlegada() => LlegadaBloqueada = false;
+    // Combustible reciclado de las maquinas desactivadas.
+    public void Recargar(float cantidad) { Combustible += cantidad; CombustibleInicial = Mathf.Max(CombustibleInicial, Combustible); }
     public void HacerInvulnerable(float segundos) => invulnerableHasta = Mathf.Max(invulnerableHasta, Time.time + segundos);
 
     bool EnAterrizaje() => Physics.Raycast(transform.position, Vector3.down, out var h, 3f) && h.collider.CompareTag("Aterrizaje");

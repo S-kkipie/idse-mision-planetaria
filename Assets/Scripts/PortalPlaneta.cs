@@ -16,10 +16,17 @@ public class PortalPlaneta : MonoBehaviour
         // Portal cerrado: aro apagado.
         foreach (var r in GetComponentsInChildren<Renderer>())
         {
+            // Holograma del portal cerrado: casi apagado y rojizo, sin velo ni arcos giratorios.
+            if (r.sharedMaterial && r.sharedMaterial.HasProperty("_UnlitColor"))
+            {
+                if (r.name != "Segmento") { r.enabled = false; continue; }
+                r.material.SetColor("_UnlitColor", new Color(1.1f, 0.22f, 0.16f, 0.55f));
+                continue;
+            }
             if (r.name != "Segmento" && r.name != "Portal") continue;
             if (r.name == "Portal") { r.enabled = false; continue; }
             r.material.color = new Color(0.16f, 0.16f, 0.18f);
-            r.material.SetColor("_EmissionColor", new Color(0.12f, 0.02f, 0.02f));
+            r.material.SetColor("_EmissiveColor", new Color(0.12f, 0.02f, 0.02f));
         }
     }
 
